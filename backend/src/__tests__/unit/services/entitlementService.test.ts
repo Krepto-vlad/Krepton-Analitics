@@ -2,7 +2,7 @@ jest.mock('../../../repositories/billingRepository.js', () => ({
   findBillingEntitlementByUserId: jest.fn(),
 }));
 
-import { BILLING_ACCESS_GRACE_MS } from '../../../constants.js';
+import { BILLING_ACCESS_GRACE_MS, MILLISECONDS_PER_DAY } from '../../../constants.js';
 import type { BillingEntitlementRow } from '../../../types/billing.types.js';
 import { findBillingEntitlementByUserId } from '../../../repositories/billingRepository.js';
 import {
@@ -129,7 +129,7 @@ describe('entitlementService', () => {
       buildEntitlement({
         paddle_status: 'active',
         paddle_interval: 'month',
-        paddle_period_end: new Date('2026-12-01T00:00:00.000Z'),
+        paddle_period_end: new Date(Date.now() + MILLISECONDS_PER_DAY),
       })
     );
     await expect(getSubscriptionSummaryForUser('user-1')).resolves.toMatchObject({

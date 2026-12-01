@@ -10,6 +10,7 @@ jest.mock('../../../services/entitlementService.js', () => ({
   getSubscriptionSummaryForUser: jest.fn(),
 }));
 
+import { MILLISECONDS_PER_DAY } from '../../../constants.js';
 import { findUserByEmail } from '../../../repositories/userRepository.js';
 import { upsertAdminEntitlement } from '../../../repositories/billingRepository.js';
 import { getSubscriptionSummaryForUser } from '../../../services/entitlementService.js';
@@ -18,6 +19,8 @@ import {
   postAdminEntitlement,
 } from '../../../controllers/adminBillingController.js';
 import { asResponse, createMockRequest, createMockResponse } from './httpMocks.js';
+
+const futureExpiresAt = new Date(Date.now() + MILLISECONDS_PER_DAY).toISOString();
 
 const mockedFindByEmail = findUserByEmail as jest.MockedFunction<typeof findUserByEmail>;
 const mockedUpsert = upsertAdminEntitlement as jest.MockedFunction<typeof upsertAdminEntitlement>;
@@ -57,17 +60,17 @@ describe('adminBillingController', () => {
 
     await postAdminEntitlement(
       createMockRequest({
-        body: { email: 'Friend@Example.com', expiresAt: '2026-12-01T00:00:00.000Z' },
+        body: { email: 'Friend@Example.com', expiresAt: futureExpiresAt },
       }),
       asResponse(res)
     );
 
-    expect(mockedUpsert).toHaveBeenCalledWith('user-2', new Date('2026-12-01T00:00:00.000Z'));
+    expect(mockedUpsert).toHaveBeenCalledWith('user-2', new Date(futureExpiresAt));
     expect(res.json).toHaveBeenCalledWith({
       success: true,
       data: {
         email: 'friend@example.com',
-        expiresAt: '2026-12-01T00:00:00.000Z',
+        expiresAt: futureExpiresAt,
         isPaid: true,
       },
     });
