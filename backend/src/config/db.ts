@@ -16,12 +16,16 @@ pool.on('error', (err) => {
   logger.error({ event: LOG_EVENT.DB_POOL_ERROR, err }, 'Unexpected database pool error');
 });
 
-export async function checkDatabaseConnection(): Promise<void> {
+export async function pingDatabase(): Promise<void> {
   const client = await pool.connect();
   try {
     await client.query('SELECT 1');
-    logger.info({ event: LOG_EVENT.DB_CONNECTED }, 'Database connection OK');
   } finally {
     client.release();
   }
+}
+
+export async function checkDatabaseConnection(): Promise<void> {
+  await pingDatabase();
+  logger.info({ event: LOG_EVENT.DB_CONNECTED }, 'Database connection OK');
 }

@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { HEALTH_CHECK_PATH, LOG_EVENT } from '../constants.js';
+import { HEALTH_CHECK_PATH, HEALTH_READY_PATH, LOG_EVENT } from '../constants.js';
 import { logger } from '../utils/logger.js';
 
 export function requestLogger(req: Request, res: Response, next: NextFunction): void {
@@ -15,7 +15,7 @@ export function requestLogger(req: Request, res: Response, next: NextFunction): 
       durationMs: Date.now() - startedAtMs,
     };
 
-    if (path === HEALTH_CHECK_PATH) {
+    if (path === HEALTH_CHECK_PATH || path === HEALTH_READY_PATH) {
       logger.debug(payload, 'HTTP request');
       return;
     }

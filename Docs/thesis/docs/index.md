@@ -17,12 +17,12 @@
 | Production | [https://www.kreptonanalytics.com](https://www.kreptonanalytics.com) |
 | API | [https://api.kreptonanalytics.com](https://api.kreptonanalytics.com) |
 | Repository | [https://github.com/Krepto-vlad/Krepton-Analitics](https://github.com/Krepto-vlad/Krepton-Analitics) |
-| API Docs | `backend/openapi.yaml` (Swagger UI in non-prod) |
+| API Docs | `backend/openapi.yaml`, also `GET /api/docs/openapi.yaml` |
 | Design | [Figma URL if published] |
 
 ## Elevator Pitch
 
-Krepton Analytics is a privacy-first web hub for retail investors who already hold positions at a broker. It does not execute trades and does not connect to bank APIs. The investor imports a broker report or adds positions manually, then sees allocation, drift, rebalancing math, and optional AI explanations (news briefing and ticker chat) with explicit “not investment advice” disclaimers. Market data is proxied from public sources (Yahoo Finance) on the backend. The user database stores an email and a password hash — no real names or account numbers.
+Krepton Analytics is a privacy-first web hub for retail investors who already hold positions at a broker. It does not execute trades. The investor imports a broker report, adds positions manually, or, on a paid account, connects a brokerage through SnapTrade and confirms the imported holdings. The hub then shows allocation, drift, rebalancing math, and optional AI explanations (news briefing and ticker chat) with explicit “not investment advice” disclaimers. Market data is proxied from public sources (Yahoo Finance) on the backend. The user database stores an email and a password hash — no real names or account numbers.
 
 ## Criteria Checklist
 

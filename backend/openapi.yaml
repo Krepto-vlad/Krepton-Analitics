@@ -47,6 +47,48 @@ paths:
                     type: string
                     format: date-time
 
+  /health/ready:
+    get:
+      tags: [Health]
+      summary: Readiness probe
+      description: Confirms the process can reach PostgreSQL. A down database returns 503.
+      security: []
+      responses:
+        '200':
+          description: Database accepts connections
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, database, timestamp]
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  database:
+                    type: string
+                    example: up
+                  timestamp:
+                    type: string
+                    format: date-time
+        '503':
+          description: Database is unreachable
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, database, timestamp]
+                properties:
+                  status:
+                    type: string
+                    example: unavailable
+                  database:
+                    type: string
+                    example: down
+                  timestamp:
+                    type: string
+                    format: date-time
+
   /api/docs/openapi.yaml:
     get:
       tags: [Docs]

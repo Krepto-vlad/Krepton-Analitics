@@ -56,4 +56,6 @@ Drizzle covers the typed tables. The HMAC portfolio stays raw SQL so the anonymi
 | Yahoo Finance | Quotes, search, headlines | Free / unofficial — best effort |
 | Google Gemini | Briefing + ticker chat | Free tier + quota in our DB |
 | Google OAuth | Optional login | Free |
+| SnapTrade | Read brokerage holdings for a paid account. The user confirms the import. The API does not place orders | Commercial client credentials, server only |
+| Paddle | Checkout, customer portal, and the billing webhook | Sandbox or live, configured by environment |
 | Azure | Hosting + managed Postgres | Live. Static Web Apps free tier; Container Apps scale-to-zero; smallest Postgres Burstable SKU |

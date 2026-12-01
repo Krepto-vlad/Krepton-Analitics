@@ -2,7 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import type { ApiErrorResponse } from '../types/stock.types.js';
 import { logger } from '../utils/logger.js';
-import { LOG_EVENT } from '../constants.js';
+import { LOG_EVENT, UPLOAD_FILE_TOO_LARGE_MESSAGE, UPLOAD_REJECTED_MESSAGE } from '../constants.js';
 
 export class AppError extends Error {
   constructor(
@@ -48,25 +48,11 @@ export function errorHandler(
     );
 
     if (error.code === 'LIMIT_FILE_SIZE') {
-      res.status(400).json({ success: false, error: 'File exceeds the maximum upload size' });
+      res.status(400).json({ success: false, error: UPLOAD_FILE_TOO_LARGE_MESSAGE });
       return;
     }
 
-    res.status(400).json({ success: false, error: error.message });
-    return;
-  }
-
-  if (error.message.includes('.xlsx')) {
-    logger.warn(
-      {
-        event: LOG_EVENT.APP_ERROR,
-        statusCode: 400,
-        path: req.originalUrl,
-        err: error,
-      },
-      error.message
-    );
-    res.status(400).json({ success: false, error: error.message });
+    res.status(400).json({ success: false, error: UPLOAD_REJECTED_MESSAGE });
     return;
   }
 
