@@ -256,6 +256,15 @@
     font-weight: $font-weight-medium;
   }
 
+  .duplicateTag {
+    margin-left: $space-2;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+    color: $color-foreground-muted;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
   &.underlinedCell {
     text-decoration: underline;
     text-decoration-color: rgba(255, 255, 255, 0.35);

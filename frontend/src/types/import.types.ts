@@ -20,6 +20,7 @@ export interface NormalizedTrade {
   transactionDate: string;
   sourceType: string;
   sourceRowHash: string;
+  isDuplicate?: boolean;
 }
 
 export interface SkippedImportRow {

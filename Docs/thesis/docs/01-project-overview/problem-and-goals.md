@@ -6,7 +6,7 @@
 
 Retail brokerage apps are excellent at orders and poor at answering “am I still on my allocation, and what should this month’s deposit buy without creating a tax event?”. Investors copy CSVs into spreadsheets or paste tickers into a chatbot. Both leak account numbers and invite fake “buy AAPL” advice.
 
-Krepton Analytics sits **beside** the broker. It never places orders and never talks to a bank API. Quotes come from public market-data APIs on the server.
+Krepton Analytics sits **beside** the broker. It does not place orders. Quotes come from public market-data APIs on the server. A paid user can connect a brokerage through SnapTrade; the server reads holdings, and the user confirms the import.
 
 ## Problem Statement
 

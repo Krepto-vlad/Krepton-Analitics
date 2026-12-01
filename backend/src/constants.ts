@@ -32,6 +32,19 @@ export const API_ROUTES = {
 } as const;
 
 export const HEALTH_CHECK_PATH = '/health';
+export const HEALTH_READY_PATH = '/health/ready';
+export const HEALTH_STATUS_OK = 'ok';
+export const HEALTH_STATUS_UNAVAILABLE = 'unavailable';
+export const DATABASE_STATUS_UP = 'up';
+export const DATABASE_STATUS_DOWN = 'down';
+/** Azure Container Apps terminates one proxy hop in front of the process. */
+export const TRUST_PROXY_HOP_COUNT = 1;
+export const JWT_SECRET_PLACEHOLDER = 'change-me-in-production';
+export const PORTFOLIO_SECRET_PLACEHOLDER = 'change-me-in-production-portfolio';
+export const PRODUCTION_JWT_SECRET_ERROR =
+  'JWT_SECRET must be set to a non-default value in production';
+export const PRODUCTION_PORTFOLIO_SECRET_ERROR =
+  'PORTFOLIO_SECRET must be set to a non-default value in production';
 export const OPENAPI_SPEC_FILENAME = 'openapi.yaml';
 export const OPENAPI_SPEC_CONTENT_TYPE = 'application/yaml';
 export const REQUEST_ID_HEADER_NAME = 'x-request-id';
@@ -180,6 +193,13 @@ export const TICKER_TAPE_BROWSER_CACHE_TTL_S = 60 * 60; // 1 hour
 export const SUPPORTED_BROKER_IDS = ['GENERIC', 'SNAPTRADE'] as const;
 export type SupportedBrokerId = (typeof SUPPORTED_BROKER_IDS)[number];
 export const IMPORT_DEFAULT_BROKER_ID: SupportedBrokerId = 'GENERIC';
+/** Calendar date prefix length in an ISO string (`YYYY-MM-DD`). */
+export const ISO_CALENDAR_DATE_LENGTH = 10;
+/** Excel serial day 25569 is 1970-01-01 in the 1900 date system. */
+export const EXCEL_DATE_SERIAL_UNIX_EPOCH_DAYS = 25569;
+export const EXCEL_DATE_SERIAL_MIN_DAY = 1;
+export const EXCEL_DATE_SERIAL_MAX_DAY = 100_000;
+export const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 export const SNAPTRADE_BROKER_ID: SupportedBrokerId = 'SNAPTRADE';
 
 /** SnapTrade Connection Portal slugs we expose. Revolut has no API — keep the parser. */
@@ -234,6 +254,12 @@ export const IMPORT_MAX_SHEETS = 3;
 export const IMPORT_PREVIEW_TTL_MS = 15 * 60 * 1000; // 15 minutes
 export const IMPORT_MAX_TRADES_PER_FILE = 2_000;
 export const IMPORT_ALLOWED_EXTENSIONS = ['.xlsx', '.csv'] as const;
+export const IMPORT_PDF_UNSUPPORTED_MESSAGE =
+  'PDF statements are not supported. Upload .xlsx or .csv.';
+export const IMPORT_UNSUPPORTED_FILE_TYPE_MESSAGE =
+  'Only .xlsx and .csv broker statements are supported';
+export const UPLOAD_FILE_TOO_LARGE_MESSAGE = 'File exceeds the maximum upload size';
+export const UPLOAD_REJECTED_MESSAGE = 'Upload was rejected';
 
 /** Heuristic confidence in [0, 1]; below this → try Gemini schema assist. */
 export const IMPORT_HEURISTIC_CONFIDENCE_THRESHOLD = 0.72;

@@ -10,11 +10,11 @@
 
 ### Context
 
-Backend is a required criterion. The API must be a real server (not static JSON), with layers, ORM, errors, logs, tests, and a production URL. The product also needs an anonymous portfolio store and in-memory broker parsing.
+The API is the only process that calls Yahoo Finance, Gemini, SnapTrade, and Paddle. It stores users and portfolio state in PostgreSQL, parses broker files in memory, and issues the session cookie.
 
 ### Decision
 
-Node.js + Express + TypeScript. Routes → middleware → controllers → services → repositories. Drizzle ORM for `users`, `watchlist`, AI cache/quota; HMAC portfolio SQL stays explicit. pino JSON logs. OpenAPI file in Git. The API is live at `https://api.kreptonanalytics.com`.
+Node.js + Express + TypeScript. Routes → middleware → controllers → services → repositories. Drizzle ORM for `users`, `watchlist`, AI cache and quota, and billing. Portfolio SQL and the SnapTrade user row stay explicit. pino writes JSON logs with a request id. The OpenAPI file is in Git and is served at `GET /api/docs/openapi.yaml`. The API is live at `https://api.kreptonanalytics.com`.
 
 ### Alternatives Considered
 
@@ -49,10 +49,13 @@ backend/src/
 
 | Decision | Rationale |
 |----------|-----------|
-| Envelope `{ success, data \| error }` | Stable FE contract |
-| `AppError` + last-middleware handler | Correct HTTP codes; no always-200 |
-| Multer memory storage | Course rule: no broker files on disk |
-| JWT cookie, not LocalStorage | XSS-resistant session |
+| Envelope `{ success, data \| error }` | Stable contract for `/api/*`. Health routes return their own JSON |
+| `AppError` + last-middleware handler | Maps known failures to HTTP status and a JSON error |
+| Multer memory storage | Broker files are read from the upload buffer and are not written to disk |
+| JWT cookie | Session cookie is `HttpOnly`. The browser script cannot read it |
+| Production secrets | A blank or placeholder `JWT_SECRET` or `PORTFOLIO_SECRET` stops the process before it listens |
+| Health | `GET /health` reports that the process is up. `GET /health/ready` pings PostgreSQL and returns 503 when the ping fails |
+| Proxy | `trust proxy` is `1`, so the client address is the one Azure's ingress forwards |
 
 ### SOLID
 
@@ -73,27 +76,6 @@ See [architecture](../thesis/docs/02-technical/index.md).
 | File | Contents |
 |------|----------|
 | [api-reference.md](./api-reference.md) | Endpoint summary; the full contract is `backend/openapi.yaml` |
-
-## Requirements Checklist
-
-| # | Requirement | Status | Evidence |
-|---|-------------|--------|----------|
-| 1 | Modern framework | ✅ | Express |
-| 2 | Database for state | ✅ | PostgreSQL |
-| 3 | ORM | ✅ | Drizzle on users, watchlist, AI cache/quota; HMAC portfolio still raw SQL |
-| 4 | Layered architecture | ✅ | routes / controllers / services / repositories |
-| 5 | SOLID | ✅ | Table above; composition over inheritance |
-| 6 | API description | ✅ | `backend/openapi.yaml` |
-| 7 | Global error handling | ✅ | `errorHandler.ts` |
-| 8 | Structured logging | ✅ | pino + request id |
-| 9 | Production deploy | ✅ | `https://api.kreptonanalytics.com` (Azure Container Apps) |
-| 10 | Unit tests ≥ 70% | ✅ | Jest `coverageThreshold` **80%** statements/lines/functions; HTML+lcov artifact in CI |
-| 11 | JSON, Git, secrets in env, no custom JWT | ✅ | |
-| 12 | `npm audit` | ✅ | CI job `audit` in `.github/workflows/ci.yml`. Critical advisories fail the pipeline. |
-| 14 | Drizzle on remaining non-HMAC tables | ✅ | `ai_news_summaries`, `ai_usage_events`; portfolio rows stay SQL because of `owner_token` |
-| 15 | Max: CD image → registry | ✅ | GHCR + Container Apps after green CI |
-| 17 | Max: tracing | ✅ | `x-request-id` on each request |
-| 19 | Max: deploy only if CI green | ✅ | `deploy.yml` waits on `ci.yml` via `workflow_run` |
 
 ## References
 

@@ -145,6 +145,28 @@
   pointer-events: none;
 }
 
+.searchError {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: $space-3;
+  margin: 0;
+  font-size: $font-size-sm;
+  color: $color-danger;
+}
+
+.retryButton {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: $color-primary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 .searchSpinner {
   position: absolute;
   right: $space-3;

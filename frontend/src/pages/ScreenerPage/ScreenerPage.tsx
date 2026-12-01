@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ERROR_MESSAGES,
   STOCK_COMPARE_MAX_TICKERS,
@@ -28,6 +28,7 @@ export function ScreenerPage() {
   const [compareItems, setCompareItems] = useState<StockCompareItem[]>([]);
   const [isCompareLoading, setIsCompareLoading] = useState(false);
   const [compareError, setCompareError] = useState<string | null>(null);
+  const compareRequestIdRef = useRef(0);
   const canAddTickers = selectedTickers.length < STOCK_COMPARE_MAX_TICKERS;
 
   useEffect(() => {
@@ -48,9 +49,13 @@ export function ScreenerPage() {
   }, [dispatch, hasHydratedWatchlist]);
 
   const refreshComparison = useCallback(async (tickers: SelectedCompareTicker[]) => {
+    const requestId = compareRequestIdRef.current + 1;
+    compareRequestIdRef.current = requestId;
+
     if (tickers.length < STOCK_COMPARE_MIN_TICKERS) {
       setCompareItems([]);
       setCompareError(null);
+      setIsCompareLoading(false);
       return;
     }
 
@@ -59,16 +64,24 @@ export function ScreenerPage() {
 
     try {
       const response = await fetchStockCompare(tickers.map((item) => item.ticker));
+      if (compareRequestIdRef.current !== requestId) {
+        return;
+      }
       const itemOrder = new Map(tickers.map((item, index) => [item.ticker, index]));
       const sortedItems = [...response.items].sort(
         (left, right) => (itemOrder.get(left.ticker) ?? 0) - (itemOrder.get(right.ticker) ?? 0)
       );
       setCompareItems(sortedItems);
     } catch (error) {
+      if (compareRequestIdRef.current !== requestId) {
+        return;
+      }
       setCompareItems([]);
       setCompareError(getRejectedMessage(error, ERROR_MESSAGES.STOCK_COMPARE_FAILED));
     } finally {
-      setIsCompareLoading(false);
+      if (compareRequestIdRef.current === requestId) {
+        setIsCompareLoading(false);
+      }
     }
   }, []);
 

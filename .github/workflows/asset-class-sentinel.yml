@@ -1,6 +1,7 @@
 name: Asset-class sentinel
 
 # Nightly live Yahoo check. Does not gate deploy.
+# A blocked Yahoo response skips the check. A wrong badge still fails the job.
 on:
   schedule:
     - cron: '17 6 * * *'

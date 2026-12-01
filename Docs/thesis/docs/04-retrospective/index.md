@@ -15,7 +15,7 @@ Facts as of 2026-11-22.
 
 ### Process
 
-- Product rules (no bank APIs, cookies not LocalStorage) were fixed early, so BA non-goals are real.
+- Product rules (the API does not place orders; the session is an HttpOnly cookie) were fixed early, so the non-goals in the analysis stay concrete.
 
 ## What Did Not Go As Planned
 

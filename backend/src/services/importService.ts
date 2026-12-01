@@ -1,12 +1,13 @@
 import { AppError } from '../middleware/errorHandler.js';
 import {
   IMPORT_DEFAULT_BROKER_ID,
+  ISO_CALENDAR_DATE_LENGTH,
   SNAPTRADE_BROKER_ID,
   SNAPTRADE_CONFIRM_HOLDINGS_PREVIEW_MESSAGE,
 } from '../constants.js';
 import { computePortfolioOwnerToken } from '../utils/portfolioOwnerToken.js';
 import { readSafeTabularBuffer } from '../utils/excelSafeReader.js';
-import { buildTradeFingerprint } from '../utils/tradeFingerprint.js';
+import { buildTradeFingerprint, normalizeTradeDate } from '../utils/tradeFingerprint.js';
 import { parseBrokerStatement } from './brokerParsers/index.js';
 import { saveImportPreview, consumeImportPreview } from './importPreviewStore.js';
 import {
@@ -21,17 +22,36 @@ import type {
   SkippedImportRow,
 } from '../types/import.types.js';
 
-function countDuplicates(trades: NormalizedTrade[], existingFingerprints: Set<string>): number {
+function fingerprintForTrade(trade: NormalizedTrade): string {
+  return buildTradeFingerprint({
+    ...trade,
+    transactionDate: normalizeTradeDate(trade.transactionDate) ?? trade.transactionDate,
+  });
+}
+
+/**
+ * Walks the file the same way confirm does: a row is a duplicate when it
+ * matches the portfolio or an earlier row in this file.
+ */
+function markDuplicateTrades(
+  trades: NormalizedTrade[],
+  existingFingerprints: Set<string>
+): { trades: NormalizedTrade[]; duplicateCount: number } {
+  const seenFingerprints = new Set(existingFingerprints);
   let duplicateCount = 0;
 
-  for (const trade of trades) {
-    const fingerprint = buildTradeFingerprint(trade);
-    if (existingFingerprints.has(fingerprint)) {
+  const markedTrades = trades.map((trade) => {
+    const fingerprint = fingerprintForTrade(trade);
+    if (seenFingerprints.has(fingerprint)) {
       duplicateCount += 1;
+      return { ...trade, isDuplicate: true };
     }
-  }
 
-  return duplicateCount;
+    seenFingerprints.add(fingerprint);
+    return trade;
+  });
+
+  return { trades: markedTrades, duplicateCount };
 }
 
 function buildPreviewSummary(
@@ -70,7 +90,8 @@ export async function previewBrokerImport(
       buildTradeFingerprint({
         ticker: transaction.ticker,
         transactionDate:
-          transaction.transaction_date ?? transaction.created_at.toISOString().slice(0, 10),
+          normalizeTradeDate(transaction.transaction_date) ??
+          transaction.created_at.toISOString().slice(0, ISO_CALENDAR_DATE_LENGTH),
         transactionType: transaction.transaction_type,
         shares: Number.parseFloat(transaction.shares),
         pricePerShare: Number.parseFloat(transaction.price_per_share),
@@ -78,7 +99,10 @@ export async function previewBrokerImport(
     )
   );
 
-  const duplicateCount = countDuplicates(parsed.trades, existingFingerprints);
+  const { trades: previewTrades, duplicateCount } = markDuplicateTrades(
+    parsed.trades,
+    existingFingerprints
+  );
   const importId = saveImportPreview(userId, IMPORT_DEFAULT_BROKER_ID, parsed.trades);
 
   return {
@@ -88,7 +112,7 @@ export async function previewBrokerImport(
     confidence: parsed.meta.confidence,
     warning: parsed.meta.warning,
     columnMapping: parsed.meta.columnMapping,
-    trades: parsed.trades,
+    trades: previewTrades,
     skipped: parsed.skipped,
     summary: buildPreviewSummary(
       sheetData.rows.length,

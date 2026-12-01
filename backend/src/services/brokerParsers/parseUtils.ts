@@ -1,8 +1,13 @@
 import { createHash } from 'node:crypto';
 import {
   ALLOWED_CURRENCIES,
+  EXCEL_DATE_SERIAL_MAX_DAY,
+  EXCEL_DATE_SERIAL_MIN_DAY,
+  EXCEL_DATE_SERIAL_UNIX_EPOCH_DAYS,
+  ISO_CALENDAR_DATE_LENGTH,
   MAX_PRICE,
   MAX_SHARES,
+  MILLISECONDS_PER_DAY,
   TICKER_MAX_LENGTH,
   type AllowedCurrency,
 } from '../../constants.js';
@@ -73,7 +78,26 @@ export function extractCurrencyCodeFromCell(value: unknown): AllowedCurrency | n
   return null;
 }
 
+function excelSerialToIsoDate(serial: number): string | null {
+  const wholeDays = Math.floor(serial);
+  if (wholeDays < EXCEL_DATE_SERIAL_MIN_DAY || wholeDays > EXCEL_DATE_SERIAL_MAX_DAY) {
+    return null;
+  }
+
+  const utcMillis = (wholeDays - EXCEL_DATE_SERIAL_UNIX_EPOCH_DAYS) * MILLISECONDS_PER_DAY;
+  const date = new Date(utcMillis);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  return date.toISOString().slice(0, ISO_CALENDAR_DATE_LENGTH);
+}
+
 export function parseTradeDate(value: unknown): string | null {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return excelSerialToIsoDate(value);
+  }
+
   const raw = sanitizeText(value, 40);
   if (!raw) {
     return null;

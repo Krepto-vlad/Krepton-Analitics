@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Search, X, Loader } from 'lucide-react';
 import {
+  ERROR_MESSAGES,
   STOCK_COMPARE_MAX_TICKERS,
   STOCK_SEARCH_DEBOUNCE_MS,
   STOCK_SEARCH_DROPDOWN_LIMIT,
+  TICKER_SEARCH_RETRY_LABEL,
 } from '../../../../constants';
 import { fetchStockSearch } from '../../../../api/stockApi';
 import type { StockSearchResult } from '../../../../types/stock.types';
@@ -29,9 +31,11 @@ export function TickerPickerBar({
   const [searchResults, setSearchResults] = useState<StockSearchResult[]>([]);
   const [isSearchLoading, setIsSearchLoading] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [selectedResult, setSelectedResult] = useState<StockSearchResult | null>(null);
 
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchRequestIdRef = useRef(0);
   const isAtMaxTickers = selectedTickers.length >= STOCK_COMPARE_MAX_TICKERS;
 
   const selectedTickerSet = useMemo(
@@ -57,35 +61,66 @@ export function TickerPickerBar({
     setSearchResults([]);
     setSelectedResult(null);
     setIsDropdownOpen(false);
+    setSearchError(null);
+  }
+
+  async function runSearch(query: string, requestId: number) {
+    setIsSearchLoading(true);
+    setSearchError(null);
+
+    try {
+      const results = await fetchStockSearch(query);
+      if (searchRequestIdRef.current !== requestId) {
+        return;
+      }
+      setSearchResults(results.slice(0, STOCK_SEARCH_DROPDOWN_LIMIT));
+      setIsDropdownOpen(results.length > 0);
+    } catch {
+      if (searchRequestIdRef.current !== requestId) {
+        return;
+      }
+      setSearchResults([]);
+      setIsDropdownOpen(false);
+      setSearchError(ERROR_MESSAGES.STOCK_SEARCH_FAILED);
+    } finally {
+      if (searchRequestIdRef.current === requestId) {
+        setIsSearchLoading(false);
+      }
+    }
   }
 
   function handleSearchChange(query: string) {
     setSearchQuery(query);
     setSelectedResult(null);
+    setSearchError(null);
+    searchRequestIdRef.current += 1;
 
     if (searchTimerRef.current) {
       clearTimeout(searchTimerRef.current);
     }
 
-    if (query.trim().length === 0) {
+    const trimmedQuery = query.trim();
+    if (trimmedQuery.length === 0) {
       setSearchResults([]);
       setIsDropdownOpen(false);
+      setIsSearchLoading(false);
       return;
     }
 
-    searchTimerRef.current = setTimeout(async () => {
-      setIsSearchLoading(true);
-      try {
-        const results = await fetchStockSearch(query.trim());
-        setSearchResults(results.slice(0, STOCK_SEARCH_DROPDOWN_LIMIT));
-        setIsDropdownOpen(results.length > 0);
-      } catch {
-        setSearchResults([]);
-        setIsDropdownOpen(false);
-      } finally {
-        setIsSearchLoading(false);
-      }
+    const requestId = searchRequestIdRef.current;
+    searchTimerRef.current = setTimeout(() => {
+      void runSearch(trimmedQuery, requestId);
     }, STOCK_SEARCH_DEBOUNCE_MS);
+  }
+
+  function handleRetrySearch() {
+    const trimmedQuery = searchQuery.trim();
+    if (trimmedQuery.length === 0) {
+      return;
+    }
+
+    searchRequestIdRef.current += 1;
+    void runSearch(trimmedQuery, searchRequestIdRef.current);
   }
 
   function handleSelectResult(result: StockSearchResult) {
@@ -222,6 +257,15 @@ export function TickerPickerBar({
             </button>
           </div>
         </div>
+
+        {searchError && (
+          <p className={styles.searchError} role="alert">
+            {searchError}
+            <button type="button" className={styles.retryButton} onClick={handleRetrySearch}>
+              {TICKER_SEARCH_RETRY_LABEL}
+            </button>
+          </p>
+        )}
       </div>
 
       {watchlistSuggestions.length > 0 && (

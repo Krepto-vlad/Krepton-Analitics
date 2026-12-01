@@ -1,5 +1,10 @@
 import multer from 'multer';
-import { IMPORT_MAX_FILE_SIZE_BYTES } from '../constants.js';
+import {
+  IMPORT_MAX_FILE_SIZE_BYTES,
+  IMPORT_PDF_UNSUPPORTED_MESSAGE,
+  IMPORT_UNSUPPORTED_FILE_TYPE_MESSAGE,
+} from '../constants.js';
+import { AppError } from './errorHandler.js';
 
 const XLSX_MIME_TYPES = new Set([
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -24,7 +29,7 @@ const upload = multer({
     const normalizedName = file.originalname.toLowerCase();
 
     if (normalizedName.endsWith('.pdf')) {
-      callback(new Error('PDF statements are not supported. Upload .xlsx or .csv.'));
+      callback(new AppError(400, IMPORT_PDF_UNSUPPORTED_MESSAGE));
       return;
     }
 
@@ -32,7 +37,7 @@ const upload = multer({
     const isCsv = normalizedName.endsWith('.csv') && CSV_MIME_TYPES.has(file.mimetype);
 
     if (!isXlsx && !isCsv) {
-      callback(new Error('Only .xlsx and .csv broker statements are supported'));
+      callback(new AppError(400, IMPORT_UNSUPPORTED_FILE_TYPE_MESSAGE));
       return;
     }
 

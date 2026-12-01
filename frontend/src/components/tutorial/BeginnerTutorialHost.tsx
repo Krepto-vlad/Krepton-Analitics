@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
 import { useAppSelector } from '../../hooks/useAppSelector';
@@ -18,8 +18,13 @@ import {
   BEGINNER_TUTORIAL_LAYOUT_TRANSITION_PROPERTIES,
   BEGINNER_TUTORIAL_MIN_TARGET_SIZE_PX,
   BEGINNER_TUTORIAL_VIEWPORT_MARGIN_PX,
+  DASHBOARD_CARD_MOBILE_VIEWPORT_QUERY,
 } from '../../constants';
-import { BEGINNER_TUTORIAL_STEPS } from '../../content/beginnerTutorial';
+import {
+  BEGINNER_TUTORIAL_STEPS,
+  presentBeginnerTutorialStep,
+} from '../../content/beginnerTutorial';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { placeTutorialCard, clipTutorialHighlight } from '../../utils/placeTutorialCard';
 import { useBeginnerTutorial } from './BeginnerTutorialContext';
 import { BeginnerTutorialCard } from './BeginnerTutorialCard';
@@ -121,6 +126,20 @@ function readAnchorRect(anchorId: string | null): DOMRect | null {
   return target;
 }
 
+function includeTargetInClip(
+  bounds: { top: number; left: number; right: number; bottom: number },
+  target: DOMRect | null
+): void {
+  if (!target) {
+    return;
+  }
+
+  bounds.top = Math.min(bounds.top, Math.max(0, target.top));
+  bounds.left = Math.min(bounds.left, Math.max(0, target.left));
+  bounds.right = Math.max(bounds.right, Math.min(window.innerWidth, target.right));
+  bounds.bottom = Math.max(bounds.bottom, Math.min(window.innerHeight, target.bottom));
+}
+
 function toClipRect(bounds: {
   top: number;
   left: number;
@@ -167,6 +186,11 @@ export function BeginnerTutorialHost() {
   const displayCurrency = useAppSelector((state) => state.ui.currency);
   const { isOpen, stepIndex, currentStep, setStepIndex, startTour, completeAndClose } =
     useBeginnerTutorial();
+  const isMobileLayout = useMediaQuery(DASHBOARD_CARD_MOBILE_VIEWPORT_QUERY);
+  const presentedStep = useMemo(
+    () => (currentStep ? presentBeginnerTutorialStep(currentStep, isMobileLayout) : null),
+    [currentStep, isMobileLayout]
+  );
   const cardRef = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<TutorialLayout>({
     top: 96,
@@ -176,16 +200,16 @@ export function BeginnerTutorialHost() {
   });
 
   useEffect(() => {
-    if (!isOpen || !currentStep || currentStep.kind === 'invite') {
+    if (!isOpen || !presentedStep || presentedStep.kind === 'invite') {
       return;
     }
 
-    if (isTutorialRouteActive(currentStep.route, location.pathname, location.search)) {
+    if (isTutorialRouteActive(presentedStep.route, location.pathname, location.search)) {
       return;
     }
 
-    navigate(currentStep.route);
-  }, [isOpen, currentStep, location.pathname, location.search, navigate]);
+    navigate(presentedStep.route);
+  }, [isOpen, presentedStep, location.pathname, location.search, navigate]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -196,7 +220,7 @@ export function BeginnerTutorialHost() {
   }, [dispatch, displayCurrency, isOpen]);
 
   useLayoutEffect(() => {
-    if (!isOpen || !currentStep) {
+    if (!isOpen || !presentedStep) {
       return;
     }
 
@@ -246,19 +270,19 @@ export function BeginnerTutorialHost() {
         width: window.innerWidth,
         height: Math.max(0, window.innerHeight - bottomInsetPx),
       };
-      const highlightNode = readAnchorNode(currentStep?.anchorId ?? null);
+      const highlightNode = readAnchorNode(presentedStep?.anchorId ?? null);
       const placementNode = readAnchorNode(
-        currentStep?.placementAnchorId ?? currentStep?.anchorId ?? null
+        presentedStep?.placementAnchorId ?? presentedStep?.anchorId ?? null
       );
-      const highlightTarget = readAnchorRect(currentStep?.anchorId ?? null);
+      const highlightTarget = readAnchorRect(presentedStep?.anchorId ?? null);
       const placementTarget = readAnchorRect(
-        currentStep?.placementAnchorId ?? currentStep?.anchorId ?? null
+        presentedStep?.placementAnchorId ?? presentedStep?.anchorId ?? null
       );
       const cardHeight =
         cardRef.current?.offsetHeight ?? BEGINNER_TUTORIAL_CARD_ESTIMATED_HEIGHT_PX;
       const nextPosition = placeTutorialCard({
         target: placementTarget,
-        placement: currentStep?.placement ?? 'center',
+        placement: presentedStep?.placement ?? 'center',
         viewport,
         cardWidth: Math.min(
           BEGINNER_TUTORIAL_CARD_WIDTH_PX,
@@ -270,6 +294,7 @@ export function BeginnerTutorialHost() {
 
       const clipNode = document.querySelector(`[${BEGINNER_TUTORIAL_CLIP_ATTRIBUTE}]`);
       const clipBounds = readClipBounds(viewport, headerHeightPx);
+      includeTargetInClip(clipBounds, highlightTarget);
       syncObservedNodes(highlightNode, placementNode);
       if (clipNode !== observedClipNode) {
         if (observedClipNode) {
@@ -363,7 +388,7 @@ export function BeginnerTutorialHost() {
       document.removeEventListener('transitionend', handleLayoutTransitionStop, true);
       document.removeEventListener('transitioncancel', handleLayoutTransitionStop, true);
     };
-  }, [isOpen, currentStep, location.pathname, location.search, stepIndex]);
+  }, [isOpen, presentedStep, location.pathname, location.search, stepIndex]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -382,7 +407,7 @@ export function BeginnerTutorialHost() {
     };
   }, [isOpen, completeAndClose]);
 
-  if (!isOpen || !currentStep) {
+  if (!isOpen || !presentedStep) {
     return null;
   }
 
@@ -403,8 +428,8 @@ export function BeginnerTutorialHost() {
 
   return (
     <>
-      {currentStep.kind === 'invite' && <div className={styles.inviteScrim} />}
-      {layout.highlight && currentStep.kind === 'coach' && (
+      {presentedStep.kind === 'invite' && <div className={styles.inviteScrim} />}
+      {layout.highlight && presentedStep.kind === 'coach' && (
         <div
           className={styles.highlightClip}
           style={{
@@ -426,7 +451,7 @@ export function BeginnerTutorialHost() {
         </div>
       )}
       <BeginnerTutorialCard
-        step={currentStep}
+        step={presentedStep}
         stepIndex={stepIndex}
         cardRef={cardRef}
         position={{ top: layout.top, left: layout.left }}

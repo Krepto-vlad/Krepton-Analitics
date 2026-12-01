@@ -250,13 +250,16 @@ interface YahooCompareSummary {
 
 const stockCompareCache = new Map<string, { item: StockCompareItem; expiresAt: number }>();
 
+/**
+ * Yahoo quoteSummary ratios are decimals, including values above 1
+ * (a 150% ROE arrives as 1.5). Always scale to a percent.
+ */
 function toPercentValue(...values: Array<number | undefined | null>): number | null {
   for (const value of values) {
     if (value == null || Number.isNaN(value) || !Number.isFinite(value)) {
       continue;
     }
-    const normalized = Math.abs(value) <= 1 ? value * 100 : value;
-    return normalized;
+    return value * 100;
   }
   return null;
 }

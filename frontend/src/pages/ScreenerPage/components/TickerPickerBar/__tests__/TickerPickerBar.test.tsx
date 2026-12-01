@@ -1,8 +1,13 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fetchStockSearch } from '../../../../../api/stockApi';
-import { STOCK_COMPARE_MAX_TICKERS } from '../../../../../constants';
+import {
+  ERROR_MESSAGES,
+  STOCK_COMPARE_MAX_TICKERS,
+  TICKER_SEARCH_RETRY_LABEL,
+} from '../../../../../constants';
 import { renderWithProviders } from '../../../../../__tests__/renderWithProviders';
+import type { StockSearchResult } from '../../../../../types/stock.types';
 import type { WatchlistItem } from '../../../../../types/watchlist.types';
 import { TickerPickerBar } from '../TickerPickerBar';
 
@@ -140,5 +145,83 @@ describe('TickerPickerBar', () => {
     );
     expect(screen.getByPlaceholderText('Maximum tickers reached')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Add selected ticker' })).toBeDisabled();
+  });
+
+  it('shows a search failure apart from an empty result and can retry', async () => {
+    jest.mocked(fetchStockSearch).mockRejectedValueOnce(new Error('down'));
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+    renderWithProviders(
+      <TickerPickerBar
+        selectedTickers={[]}
+        watchlistItems={[]}
+        onAddTicker={jest.fn()}
+        onRemoveTicker={jest.fn()}
+      />
+    );
+
+    const input = screen.getByPlaceholderText('Add ticker…');
+    await user.type(input, 'AAPL');
+    await act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.STOCK_SEARCH_FAILED);
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+
+    jest
+      .mocked(fetchStockSearch)
+      .mockResolvedValueOnce([
+        { ticker: 'AAPL', name: 'Apple Inc.', exchange: 'NMS', type: 'EQUITY' },
+      ]);
+    await user.click(screen.getByRole('button', { name: TICKER_SEARCH_RETRY_LABEL }));
+
+    expect(await screen.findByText('Apple Inc.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('ignores a search response that arrives after the query changed', async () => {
+    let resolveFirst: (results: StockSearchResult[]) => void = () => undefined;
+    jest.mocked(fetchStockSearch).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        })
+    );
+    jest
+      .mocked(fetchStockSearch)
+      .mockResolvedValueOnce([
+        { ticker: 'MSFT', name: 'Microsoft', exchange: 'NMS', type: 'EQUITY' },
+      ]);
+
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    renderWithProviders(
+      <TickerPickerBar
+        selectedTickers={[]}
+        watchlistItems={[]}
+        onAddTicker={jest.fn()}
+        onRemoveTicker={jest.fn()}
+      />
+    );
+
+    const input = screen.getByPlaceholderText('Add ticker…');
+    await user.type(input, 'AA');
+    await act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+    await user.clear(input);
+    await user.type(input, 'MS');
+    await act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+
+    expect(await screen.findByText('Microsoft')).toBeInTheDocument();
+
+    await act(async () => {
+      resolveFirst([{ ticker: 'AAPL', name: 'Apple Inc.', exchange: 'NMS', type: 'EQUITY' }]);
+    });
+
+    expect(screen.getByText('Microsoft')).toBeInTheDocument();
+    expect(screen.queryByText('Apple Inc.')).not.toBeInTheDocument();
   });
 });

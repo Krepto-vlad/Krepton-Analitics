@@ -90,7 +90,7 @@ The run fails when any response is not 2xx, a request errors or times out, or p9
   - `POST /api/portfolio/ticker-chat` still required `ticker`, described `includeHoldingContext` as off by default, and omitted `screenContext` and the response schema, although the chat is now page-aware and the profile switch decides what the server sends.
 - Seeded-fault checks: deliberately breaking `portfolioRepository.ts` made two integration tests fail. Breaking trade-fingerprint casing, orphan-sell handling, and allocation rounding made three property tests fail. Each change was reverted afterwards.
 
-**Asset-class sentinel** (`npm run test:sentinel`, `jest.sentinel.config.js`): live Yahoo checks for a fixed list of known tickers against `getStockAssetClass`. It lives under `src/__tests__/sentinel/` and is not part of the coverage gate. The separate workflow `.github/workflows/asset-class-sentinel.yml` runs it on a nightly schedule and on `workflow_dispatch`; it does not block deploy.
+**Asset-class sentinel** (`npm run test:sentinel`, `jest.sentinel.config.js`): live Yahoo checks for a fixed list of known tickers against `getStockAssetClass`. It lives under `src/__tests__/sentinel/` and is not part of the coverage gate. The separate workflow `.github/workflows/asset-class-sentinel.yml` runs it on a nightly schedule and on `workflow_dispatch`; it does not block deploy. If Yahoo returns no quote (GitHub runners are often blocked), the check logs that and passes. It fails only when Yahoo answers and a known ticker gets the wrong badges.
 
 **Frontend**: Jest with Testing Library and engine unit tests, gated at 80% in `frontend/jest.config.cjs` (currently 135 suites / 483 tests, 86.8% statements); Playwright e2e in `frontend/e2e/`.
 

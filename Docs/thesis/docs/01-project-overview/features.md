@@ -7,7 +7,7 @@
 | Epic | Description | Status |
 |------|-------------|--------|
 | E1: Identity | Register, verify, login, Google, logout, delete | ✅ |
-| E2: Portfolio ingest | Manual add + broker file import (memory only) | ✅ |
+| E2: Portfolio ingest | Manual add, broker file import (memory only), and SnapTrade holdings import on a paid account | ✅ |
 | E3: Analytics | Dashboard, weights, drift, rebalancing math | ✅ |
 | E4: Market data | Server-side quotes, search, ticker page | ✅ |
 | E5: AI assistant | News briefing + ticker chat + quota | ✅ |
@@ -55,13 +55,16 @@
     │  Guest   │────┤  View public landing / legal pages          │
     └──────────┘    │                                             │
                     │  Import report / add position               │
-    ┌──────────┐    │  View dashboard & rebalancing               │
-    │ Investor │────┤  Open ticker, watchlist                     │
-    └──────────┘    │  Generate news briefing                     │
+    ┌──────────┐    │  Connect a brokerage and confirm holdings   │
+    │ Investor │────┤  View dashboard & rebalancing               │
+    └──────────┘    │  Open ticker, watchlist                     │
+                    │  Generate news briefing                     │
                     │  Ticker AI chat                             │
                     │  Export my data                             │
                     │                                             │
-                    │  (no Admin actor — operators use Azure/Git) │
+    ┌──────────┐    │  Read or grant a billing entitlement        │
+    │  Admin   │────┤                                             │
+    └──────────┘    │                                             │
                     └─────────────────────────────────────────────┘
 ```
 
@@ -81,7 +84,7 @@
 - Passwords: bcrypt (cost ≥ 12)
 - Portfolio anonymity: `owner_token = HMAC-SHA256(userId, secret)` without FK to `users`
 - Uploads: Multer memory storage
-- Secrets: environment variables only
+- Secrets: environment variables only. In production a blank or placeholder JWT or portfolio secret stops the process before it listens
 - AI: API key server-side; prompt-injection filters; output sanitization
 
 ### Accessibility

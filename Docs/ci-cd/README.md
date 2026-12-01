@@ -25,7 +25,7 @@ GitHub Actions workflow `.github/workflows/ci.yml`:
 
 Triggers: `push` to `main` / `master` / `develop`, and every `pull_request`. npm cache via `package-lock.json`. Jobs fail on lint/build/test errors.
 
-A separate workflow, `.github/workflows/asset-class-sentinel.yml`, runs the live Yahoo asset-class check on a nightly schedule (and `workflow_dispatch`). It is not part of the CI gate and does not trigger deploy.
+A separate workflow, `.github/workflows/asset-class-sentinel.yml`, runs the live Yahoo asset-class check on a nightly schedule (and `workflow_dispatch`). It is not part of the CI gate and does not trigger deploy. A night when Yahoo blocks the runner does not fail the job; a wrong badge for a ticker Yahoo did answer does.
 
 Local push: Husky `pre-push` runs lint, format check, and `test:coverage` for **both** `backend/` and `frontend/` so a red backend coverage number never reaches GitHub. `pre-commit` is lint-staged only (fast).
 

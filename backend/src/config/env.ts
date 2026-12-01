@@ -1,4 +1,10 @@
 import 'dotenv/config';
+import {
+  JWT_SECRET_PLACEHOLDER,
+  PORTFOLIO_SECRET_PLACEHOLDER,
+  PRODUCTION_JWT_SECRET_ERROR,
+  PRODUCTION_PORTFOLIO_SECRET_ERROR,
+} from '../constants.js';
 
 function optionalEnv(key: string, fallback: string): string {
   return process.env[key] ?? fallback;
@@ -24,14 +30,14 @@ export const env = {
   port: parseInt(optionalEnv('PORT', '3001'), 10),
   frontendUrl: optionalEnv('FRONTEND_URL', 'http://localhost:5173'),
   nodeEnv: optionalEnv('NODE_ENV', 'development'),
-  jwtSecret: optionalEnv('JWT_SECRET', 'change-me-in-production'),
+  jwtSecret: optionalEnv('JWT_SECRET', JWT_SECRET_PLACEHOLDER),
   jwtExpiresIn: optionalEnv('JWT_EXPIRES_IN', '15m'),
   jwtRefreshExpiresIn: optionalEnv('JWT_REFRESH_EXPIRES_IN', '7d'),
   databaseUrl: optionalEnv('DATABASE_URL', ''),
   seedDemoPassword: optionalEnv('SEED_DEMO_PASSWORD', ''),
   // Used to compute HMAC(userId) stored as owner_token in portfolio_accounts.
   // Without this secret an attacker who dumps the DB cannot link positions to users.
-  portfolioSecret: optionalEnv('PORTFOLIO_SECRET', 'change-me-in-production-portfolio'),
+  portfolioSecret: optionalEnv('PORTFOLIO_SECRET', PORTFOLIO_SECRET_PLACEHOLDER),
   geminiApiKey: optionalEnv('GEMINI_API_KEY', ''),
   geminiGroundingEnabled: parseBooleanEnv('GEMINI_GROUNDING_ENABLED', false),
   googleClientId: optionalEnv('GOOGLE_CLIENT_ID', ''),
@@ -72,4 +78,27 @@ export const isSnaptradeConfigured =
 
 export function isAdminEmail(email: string): boolean {
   return env.adminEmails.includes(email.trim().toLowerCase());
+}
+
+function isUsableProductionSecret(value: string, placeholder: string): boolean {
+  return value.trim().length > 0 && value !== placeholder;
+}
+
+/** Refuses to boot production with a missing or placeholder signing secret. */
+export function assertProductionSecrets(
+  nodeEnv: string = env.nodeEnv,
+  jwtSecret: string = env.jwtSecret,
+  portfolioSecret: string = env.portfolioSecret
+): void {
+  if (nodeEnv !== 'production') {
+    return;
+  }
+
+  if (!isUsableProductionSecret(jwtSecret, JWT_SECRET_PLACEHOLDER)) {
+    throw new Error(PRODUCTION_JWT_SECRET_ERROR);
+  }
+
+  if (!isUsableProductionSecret(portfolioSecret, PORTFOLIO_SECRET_PLACEHOLDER)) {
+    throw new Error(PRODUCTION_PORTFOLIO_SECRET_ERROR);
+  }
 }

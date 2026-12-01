@@ -1,5 +1,6 @@
 import multer from 'multer';
 import type { NextFunction } from 'express';
+import { UPLOAD_REJECTED_MESSAGE } from '../../../constants.js';
 import { AppError, errorHandler } from '../../../middleware/errorHandler.js';
 import { asResponse, createMockRequest, createMockResponse } from '../controllers/httpMocks.js';
 
@@ -44,11 +45,11 @@ describe('errorHandler', () => {
 
     expect(res.json).toHaveBeenCalledWith({
       success: false,
-      error: expect.any(String),
+      error: UPLOAD_REJECTED_MESSAGE,
     });
   });
 
-  it('maps spreadsheet validation messages to 400', () => {
+  it('hides a raw spreadsheet error instead of echoing its message', () => {
     const res = createMockResponse();
 
     errorHandler(
@@ -58,7 +59,8 @@ describe('errorHandler', () => {
       next
     );
 
-    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith({ success: false, error: 'Internal server error' });
   });
 
   it('hides unexpected errors behind 500', () => {

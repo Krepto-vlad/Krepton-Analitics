@@ -1,11 +1,13 @@
 import 'dotenv/config';
 import http from 'http';
-import { env } from './config/env.js';
+import { assertProductionSecrets, env } from './config/env.js';
 import { logger } from './utils/logger.js';
 import { LOG_EVENT } from './constants.js';
 import { createApp } from './app.js';
 import { initializeTickerTapeScheduler } from './services/stockService.js';
 import { checkDatabaseConnection } from './config/db.js';
+
+assertProductionSecrets();
 
 const app = createApp();
 const server = http.createServer(app);
