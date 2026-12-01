@@ -181,6 +181,98 @@ describe('AddPositionModal', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('keeps a typed buy price when the quote arrives late', async () => {
+    let resolveQuote: (quote: StockQuote) => void = () => undefined;
+    jest.mocked(fetchStockSearch).mockResolvedValue([appleResult]);
+    jest.mocked(fetchStockQuote).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveQuote = resolve;
+        })
+    );
+
+    renderWithProviders(<AddPositionModal isOpen onClose={jest.fn()} />);
+
+    const input = screen.getByPlaceholderText('Search ticker or company…');
+    fireEvent.change(input, { target: { value: 'AAPL' } });
+    await act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /AAPL/ }));
+
+    const [, priceInput] = screen.getAllByPlaceholderText('0.00');
+    fireEvent.change(priceInput, { target: { value: '90' } });
+
+    await act(async () => {
+      resolveQuote({ ...appleQuote, price: 81.01 });
+    });
+
+    expect(priceInput).toHaveValue(90);
+
+    const [sharesInput] = screen.getAllByPlaceholderText('0.00');
+    fireEvent.change(sharesInput, { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Portfolio' }));
+
+    await waitFor(() =>
+      expect(createPortfolioPosition).toHaveBeenCalledWith(
+        expect.objectContaining({ ticker: 'AAPL', avgBuyPrice: 90 })
+      )
+    );
+  });
+
+  it('ignores a quote for a ticker the user already replaced', async () => {
+    const resolvers: Array<(quote: StockQuote) => void> = [];
+    const microsoftResult: StockSearchResult = {
+      ticker: 'MSFT',
+      name: 'Microsoft',
+      exchange: 'NMS',
+      type: 'EQUITY',
+    };
+    jest
+      .mocked(fetchStockSearch)
+      .mockResolvedValueOnce([appleResult])
+      .mockResolvedValueOnce([microsoftResult]);
+    jest.mocked(fetchStockQuote).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvers.push(resolve);
+        })
+    );
+
+    renderWithProviders(<AddPositionModal isOpen onClose={jest.fn()} />);
+
+    const input = screen.getByPlaceholderText('Search ticker or company…');
+    fireEvent.change(input, { target: { value: 'AAPL' } });
+    await act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /AAPL/ }));
+
+    fireEvent.change(input, { target: { value: 'MSFT' } });
+    await act(async () => {
+      jest.advanceTimersByTime(350);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /MSFT/ }));
+
+    await act(async () => {
+      resolvers[0]?.({ ...appleQuote, price: 81.01 });
+    });
+
+    const [, priceInput] = screen.getAllByPlaceholderText('0.00');
+    expect(priceInput).toHaveValue(null);
+
+    await act(async () => {
+      resolvers[1]?.({
+        ...appleQuote,
+        ticker: 'MSFT',
+        name: 'Microsoft',
+        price: 200,
+      });
+    });
+
+    expect(priceInput).toHaveValue(200);
+  });
+
   it('closes from the header close button', async () => {
     const onClose = jest.fn();
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });

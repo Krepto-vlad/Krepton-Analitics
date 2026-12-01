@@ -6,7 +6,7 @@ import {
   connectBrokerSync,
   previewBrokerSync,
 } from '../../../../../api/brokerSyncApi';
-import { ERROR_MESSAGES, ROUTES } from '../../../../../constants';
+import { ERROR_MESSAGES, IMPORT_PREVIEW_DUPLICATE_LABEL, ROUTES } from '../../../../../constants';
 import { renderWithProviders, testUser } from '../../../../../__tests__/renderWithProviders';
 import type { ImportPreviewResponse } from '../../../../../types/import.types';
 import { BrokerImporterPanel } from '../BrokerImporterPanel';
@@ -83,6 +83,7 @@ function preview(overrides: Partial<ImportPreviewResponse> = {}): ImportPreviewR
         transactionDate: '2026-01-03',
         sourceType: 'TRADE',
         sourceRowHash: 'hash-2',
+        isDuplicate: true,
       },
     ],
     skipped: [{ rowNumber: 4, sourceType: 'DIVIDEND', reason: 'Not a trade' }],
@@ -137,6 +138,7 @@ describe('BrokerImporterPanel', () => {
     expect(screen.getByText('Check currency column')).toBeInTheDocument();
     expect(screen.getByText('AAPL')).toBeInTheDocument();
     expect(screen.getByText('SELL')).toBeInTheDocument();
+    expect(screen.getByText(IMPORT_PREVIEW_DUPLICATE_LABEL)).toBeInTheDocument();
     expect(screen.getByText('Not a trade')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Import 2 trades' }));

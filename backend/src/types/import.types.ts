@@ -53,6 +53,8 @@ export interface NormalizedTrade {
   transactionDate: string;
   sourceType: string;
   sourceRowHash: string;
+  /** Set on preview rows that confirm will skip. Not stored with the preview. */
+  isDuplicate?: boolean;
 }
 
 export interface SkippedImportRow {

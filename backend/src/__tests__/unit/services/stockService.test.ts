@@ -198,6 +198,26 @@ describe('stockService', () => {
       );
     });
 
+    it('scales ratios above 1 into percents', async () => {
+      mockedGetCachedQuote.mockResolvedValue(buildEmptyStockQuote('AAPL'));
+      mockQuoteSummary.mockResolvedValue({
+        financialData: { returnOnEquity: 1.5, returnOnAssets: -0.2 },
+        summaryDetail: { dividendYield: 0.025 },
+        defaultKeyStatistics: { payoutRatio: 1.2 },
+      });
+
+      const item = await getStockFundamentals('AAPL');
+
+      expect(item).toEqual(
+        expect.objectContaining({
+          roe: 150,
+          roa: -20,
+          dividendYield: 2.5,
+          payoutRatio: 120,
+        })
+      );
+    });
+
     it('deduplicates tickers in compare', async () => {
       mockedGetCachedQuote.mockResolvedValue(buildEmptyStockQuote('AAPL'));
       mockQuoteSummary.mockResolvedValue({});

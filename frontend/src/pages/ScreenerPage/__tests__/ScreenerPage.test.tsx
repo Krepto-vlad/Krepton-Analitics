@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fetchStockCompare } from '../../../api/stockApi';
 import { ERROR_MESSAGES } from '../../../constants';
@@ -26,6 +26,9 @@ jest.mock('../components/MarketMoversPanel/MarketMoversPanel', () => ({
       </button>
       <button type="button" onClick={() => props.onAddTicker({ ticker: 'AAPL', name: 'Apple' })}>
         Add AAPL duplicate
+      </button>
+      <button type="button" onClick={() => props.onAddTicker({ ticker: 'NVDA', name: 'NVIDIA' })}>
+        Add NVDA from movers
       </button>
       <span>{props.canAddTickers ? 'can add' : 'maxed'}</span>
     </div>
@@ -177,5 +180,49 @@ describe('ScreenerPage', () => {
     await user.click(screen.getByRole('button', { name: 'Add AAPL from movers' }));
     await user.click(screen.getByRole('button', { name: 'Add MSFT' }));
     expect(await screen.findByText(ERROR_MESSAGES.STOCK_COMPARE_FAILED)).toBeInTheDocument();
+  });
+
+  it('keeps the latest comparison when an older response arrives later', async () => {
+    let resolveFirst: (value: { tickers: string[]; items: StockCompareItem[] }) => void = () =>
+      undefined;
+    jest.mocked(fetchStockCompare).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        })
+    );
+    jest.mocked(fetchStockCompare).mockResolvedValueOnce({
+      tickers: ['AAPL', 'MSFT', 'NVDA'],
+      items: [compareItem('AAPL'), compareItem('MSFT'), compareItem('NVDA')],
+    });
+
+    const user = userEvent.setup();
+    renderWithProviders(<ScreenerPage />, {
+      preloadedState: {
+        watchlist: {
+          items: [],
+          isLoading: false,
+          hasHydrated: true,
+          isSubmitting: false,
+          error: null,
+        },
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Add AAPL from movers' }));
+    await user.click(screen.getByRole('button', { name: 'Add MSFT' }));
+    await user.click(screen.getByRole('button', { name: 'Add NVDA from movers' }));
+
+    expect(await screen.findByText('Compared AAPL,MSFT,NVDA')).toBeInTheDocument();
+
+    await act(async () => {
+      resolveFirst({
+        tickers: ['AAPL', 'MSFT'],
+        items: [compareItem('MSFT'), compareItem('AAPL')],
+      });
+    });
+
+    expect(screen.getByText('Compared AAPL,MSFT,NVDA')).toBeInTheDocument();
+    expect(screen.queryByText('Compared AAPL,MSFT')).not.toBeInTheDocument();
   });
 });

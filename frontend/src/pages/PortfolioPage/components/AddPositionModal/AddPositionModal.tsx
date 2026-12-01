@@ -45,6 +45,8 @@ function AddPositionModalForm({ onClose }: { onClose: () => void }) {
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const priceEditedByUserRef = useRef(false);
+  const quoteRequestIdRef = useRef(0);
 
   useFocusTrap({
     containerRef: dialogRef,
@@ -55,6 +57,8 @@ function AddPositionModalForm({ onClose }: { onClose: () => void }) {
   function handleSearchChange(query: string) {
     setSearchQuery(query);
     setSelectedResult(null);
+    priceEditedByUserRef.current = false;
+    quoteRequestIdRef.current += 1;
     setPricePerShare('');
 
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
@@ -85,16 +89,32 @@ function AddPositionModalForm({ onClose }: { onClose: () => void }) {
     setSearchResults([]);
     setIsDropdownOpen(false);
 
+    priceEditedByUserRef.current = false;
+    const requestId = quoteRequestIdRef.current + 1;
+    quoteRequestIdRef.current = requestId;
+    setPricePerShare('');
     setIsPriceLoading(true);
     try {
       const quote = await fetchStockQuote(result.ticker);
-      setPricePerShare(quote.price.toFixed(2));
+      if (quoteRequestIdRef.current !== requestId) {
+        return;
+      }
       setCurrency(quote.currency === 'EUR' ? 'EUR' : 'USD');
+      if (!priceEditedByUserRef.current) {
+        setPricePerShare(quote.price.toFixed(2));
+      }
     } catch {
       // Leave price empty for manual input
     } finally {
-      setIsPriceLoading(false);
+      if (quoteRequestIdRef.current === requestId) {
+        setIsPriceLoading(false);
+      }
     }
+  }
+
+  function handlePriceChange(value: string) {
+    priceEditedByUserRef.current = true;
+    setPricePerShare(value);
   }
 
   async function handleSubmit(event: React.FormEvent) {
@@ -240,7 +260,7 @@ function AddPositionModalForm({ onClose }: { onClose: () => void }) {
                 min="0.00000001"
                 step="any"
                 value={pricePerShare}
-                onChange={(e) => setPricePerShare(e.target.value)}
+                onChange={(event) => handlePriceChange(event.target.value)}
               />
             </div>
           </div>

@@ -73,6 +73,7 @@ export const PORTFOLIO_POSITIONS_PATH = `${ROUTES.PORTFOLIO}?section=positions`;
 export const PORTFOLIO_IMPORTER_PATH = `${ROUTES.PORTFOLIO}?section=importer`;
 export const BROKER_SYNC_RETURN_QUERY = 'brokerSync';
 export const BROKER_SYNC_CONNECTED = 'connected';
+export const IMPORT_PREVIEW_DUPLICATE_LABEL = 'Duplicate';
 
 /** SnapTrade hosts square logos; no local downloads needed. */
 const SNAPTRADE_BROKER_LOGO_BASE = 'https://passiv-brokerage-logos.s3.ca-central-1.amazonaws.com';
@@ -603,6 +604,7 @@ export const BEGINNER_TUTORIAL_ANCHORS = {
   dashboard: 'dashboard',
   dashboardCard: 'dashboard-card',
   sidebar: 'sidebar',
+  bottomNav: 'bottom-nav',
   importer: 'importer',
   importerCard: 'importer-card',
   positions: 'positions',
@@ -639,6 +641,7 @@ export const HEADER_TICKER_SEARCH_MAX_RESULTS = 8;
 export const HEADER_TICKER_SEARCH_INPUT_ID = 'header-ticker-search';
 export const HEADER_TICKER_SEARCH_INPUT_NAME = 'ticker';
 export const STOCK_SEARCH_DROPDOWN_LIMIT = 8;
+export const TICKER_SEARCH_RETRY_LABEL = 'Try again';
 export const MARKET_MOVERS_COUNT = 10;
 
 export const BACKTEST_MAX_TICKERS = 4;

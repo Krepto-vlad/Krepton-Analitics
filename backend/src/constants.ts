@@ -180,6 +180,13 @@ export const TICKER_TAPE_BROWSER_CACHE_TTL_S = 60 * 60; // 1 hour
 export const SUPPORTED_BROKER_IDS = ['GENERIC', 'SNAPTRADE'] as const;
 export type SupportedBrokerId = (typeof SUPPORTED_BROKER_IDS)[number];
 export const IMPORT_DEFAULT_BROKER_ID: SupportedBrokerId = 'GENERIC';
+/** Calendar date prefix length in an ISO string (`YYYY-MM-DD`). */
+export const ISO_CALENDAR_DATE_LENGTH = 10;
+/** Excel serial day 25569 is 1970-01-01 in the 1900 date system. */
+export const EXCEL_DATE_SERIAL_UNIX_EPOCH_DAYS = 25569;
+export const EXCEL_DATE_SERIAL_MIN_DAY = 1;
+export const EXCEL_DATE_SERIAL_MAX_DAY = 100_000;
+export const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 export const SNAPTRADE_BROKER_ID: SupportedBrokerId = 'SNAPTRADE';
 
 /** SnapTrade Connection Portal slugs we expose. Revolut has no API — keep the parser. */

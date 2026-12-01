@@ -84,6 +84,7 @@ import {
   TRANSACTION_SOURCE_IMPORT,
   TRANSACTION_SOURCE_MANUAL,
   TRANSACTION_SOURCE_SNAPTRADE,
+  ISO_CALENDAR_DATE_LENGTH,
   type SupportedBrokerId,
   type TransactionLedgerSource,
 } from '../constants.js';
@@ -106,7 +107,7 @@ import {
   listRebalancingStrategies,
   validateUpdateRebalancingStrategyDto,
 } from './rebalancingService.js';
-import { buildTradeFingerprint } from '../utils/tradeFingerprint.js';
+import { buildTradeFingerprint, normalizeTradeDate } from '../utils/tradeFingerprint.js';
 
 // ─── HMAC indirection ─────────────────────────────────────────────────────────
 
@@ -131,10 +132,7 @@ function mapRowToResponse(row: PositionRow): PositionResponse {
 }
 
 function normalizeDbDate(value: string | Date | null): string | null {
-  if (!value) return null;
-  const parsed = new Date(value as string | Date);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return parsed.toISOString().slice(0, 10);
+  return normalizeTradeDate(value);
 }
 
 async function applyAnalysisScope(items: PositionResponse[]): Promise<PositionResponse[]> {
@@ -999,7 +997,7 @@ export async function confirmImportedTrades(
         ticker: transaction.ticker,
         transactionDate:
           normalizeDbDate(transaction.transaction_date) ??
-          transaction.created_at.toISOString().slice(0, 10),
+          transaction.created_at.toISOString().slice(0, ISO_CALENDAR_DATE_LENGTH),
         transactionType: transaction.transaction_type,
         shares: Number.parseFloat(transaction.shares),
         pricePerShare: Number.parseFloat(transaction.price_per_share),
@@ -1012,7 +1010,10 @@ export async function confirmImportedTrades(
   const affectedTickers = new Set<string>();
 
   for (const trade of trades) {
-    const fingerprint = buildTradeFingerprint(trade);
+    const fingerprint = buildTradeFingerprint({
+      ...trade,
+      transactionDate: normalizeTradeDate(trade.transactionDate) ?? trade.transactionDate,
+    });
     if (existingFingerprints.has(fingerprint)) {
       skippedDuplicateCount += 1;
       continue;

@@ -117,7 +117,71 @@ describe('importService', () => {
         skippedCount: 1,
         duplicateCount: 1,
       });
+      expect(preview.trades[0]?.isDuplicate).toBe(true);
+      expect(preview.trades[1]?.isDuplicate).toBeUndefined();
       expect(buildTradeFingerprint(incoming)).toContain('AAPL');
+    });
+
+    it('marks a stored date object as a duplicate of the same calendar day', async () => {
+      const incoming = trade();
+      mockedRead.mockReturnValue({ sheetName: 'Sheet1', rows: [[], []] });
+      mockedParse.mockResolvedValue({
+        trades: [incoming],
+        skipped: [],
+        meta: {
+          mode: 'heuristic',
+          confidence: 1,
+          columnMapping: null,
+          headerFingerprint: null,
+          warning: null,
+        },
+      });
+      mockedGetAllTx.mockResolvedValue([
+        {
+          id: 'tx-1',
+          portfolio_id: 'pf-1',
+          ticker: incoming.ticker,
+          company_name: incoming.companyName,
+          shares: String(incoming.shares),
+          price_per_share: String(incoming.pricePerShare),
+          currency: incoming.currency,
+          transaction_date: new Date('2026-01-02T15:00:00.000Z') as unknown as string,
+          transaction_type: incoming.transactionType,
+          created_at: new Date('2026-01-03T00:00:00.000Z'),
+        },
+      ]);
+      mockedSave.mockReturnValue('import-1');
+
+      const preview = await previewBrokerImport('user-1', Buffer.from('xlsx'), 'trades.xlsx');
+
+      expect(preview.summary.duplicateCount).toBe(1);
+      expect(preview.trades[0]?.isDuplicate).toBe(true);
+    });
+
+    it('counts a repeated row inside the same file', async () => {
+      const first = trade({ rowNumber: 2, sourceRowHash: 'row-1' });
+      const second = trade({ rowNumber: 3, sourceRowHash: 'row-2' });
+      mockedRead.mockReturnValue({ sheetName: 'Sheet1', rows: [[], [], []] });
+      mockedParse.mockResolvedValue({
+        trades: [first, second],
+        skipped: [],
+        meta: {
+          mode: 'heuristic',
+          confidence: 1,
+          columnMapping: null,
+          headerFingerprint: null,
+          warning: null,
+        },
+      });
+      mockedGetAllTx.mockResolvedValue([]);
+      mockedSave.mockReturnValue('import-2');
+
+      const preview = await previewBrokerImport('user-1', Buffer.from('xlsx'), 'trades.xlsx');
+
+      expect(preview.summary.duplicateCount).toBe(1);
+      expect(preview.trades[0]?.isDuplicate).toBeUndefined();
+      expect(preview.trades[1]?.isDuplicate).toBe(true);
+      expect(mockedSave).toHaveBeenCalledWith('user-1', IMPORT_DEFAULT_BROKER_ID, [first, second]);
     });
   });
 

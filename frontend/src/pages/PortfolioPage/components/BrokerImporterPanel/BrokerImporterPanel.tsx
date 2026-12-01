@@ -10,6 +10,7 @@ import {
   ROUTES,
   SNAPTRADE_CONNECTABLE_BROKERS,
   BEGINNER_TUTORIAL_ANCHORS,
+  IMPORT_PREVIEW_DUPLICATE_LABEL,
   type SnaptradeConnectableBrokerId,
 } from '../../../../constants';
 import { getRejectedMessage } from '../../../../utils/apiError';
@@ -516,6 +517,11 @@ export function BrokerImporterPanel() {
                         }
                       >
                         {trade.transactionType}
+                        {trade.isDuplicate && (
+                          <span className={styles.duplicateTag}>
+                            {IMPORT_PREVIEW_DUPLICATE_LABEL}
+                          </span>
+                        )}
                       </td>
                       <td className={styles.underlinedCell}>{trade.shares}</td>
                       <td className={styles.underlinedCell}>
