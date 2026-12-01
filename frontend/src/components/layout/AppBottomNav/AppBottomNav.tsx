@@ -14,7 +14,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { ROUTES } from '../../../constants';
+import { BEGINNER_TUTORIAL_ANCHORS, ROUTES } from '../../../constants';
 import { useAppDispatch } from '../../../hooks/useAppDispatch';
 import { logoutThunk } from '../../../features/auth/authSlice';
 import styles from './AppBottomNav.module.scss';
@@ -134,7 +134,11 @@ export function AppBottomNav() {
         </div>
       ) : null}
 
-      <nav className={`${styles.bar} ${isMoreOpen ? styles.barRaised : ''}`} aria-label="Primary">
+      <nav
+        className={`${styles.bar} ${isMoreOpen ? styles.barRaised : ''}`}
+        aria-label="Primary"
+        data-tutorial-anchor={BEGINNER_TUTORIAL_ANCHORS.bottomNav}
+      >
         {PRIMARY_ITEMS.map((item) => {
           const Icon = item.icon;
           return (

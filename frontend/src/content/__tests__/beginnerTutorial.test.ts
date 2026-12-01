@@ -1,4 +1,4 @@
-import { BEGINNER_TUTORIAL_STEPS } from '../beginnerTutorial';
+import { BEGINNER_TUTORIAL_STEPS, presentBeginnerTutorialStep } from '../beginnerTutorial';
 import { BEGINNER_TUTORIAL_ANCHORS, PORTFOLIO_IMPORTER_PATH, ROUTES } from '../../constants';
 
 describe('beginnerTutorial content', () => {
@@ -34,5 +34,28 @@ describe('beginnerTutorial content', () => {
       'broker orders'
     );
     expect(BEGINNER_TUTORIAL_STEPS.find((step) => step.id === 'news')?.placement).toBe('bottom');
+    expect(BEGINNER_TUTORIAL_STEPS.find((step) => step.id === 'tickerChat')?.body).not.toContain(
+      'stay on this ticker'
+    );
+  });
+
+  it('points the navigation step at the bottom bar on a phone', () => {
+    const sidebarStep = BEGINNER_TUTORIAL_STEPS.find((step) => step.id === 'sidebar');
+    expect(sidebarStep).toBeDefined();
+    if (!sidebarStep) {
+      return;
+    }
+
+    expect(presentBeginnerTutorialStep(sidebarStep, false)).toMatchObject({
+      title: 'Main tools are on the left',
+      anchorId: BEGINNER_TUTORIAL_ANCHORS.sidebar,
+      placement: 'right',
+    });
+    expect(presentBeginnerTutorialStep(sidebarStep, true)).toMatchObject({
+      title: 'Main tools are along the bottom',
+      anchorId: BEGINNER_TUTORIAL_ANCHORS.bottomNav,
+      placement: 'top',
+      lockSidebarExpanded: false,
+    });
   });
 });

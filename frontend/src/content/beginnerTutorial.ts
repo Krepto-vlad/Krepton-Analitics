@@ -16,6 +16,13 @@ export const BEGINNER_TUTORIAL_PLACEMENTS = [
 export type BeginnerTutorialPlacement = (typeof BEGINNER_TUTORIAL_PLACEMENTS)[number];
 export type BeginnerTutorialKind = 'invite' | 'coach';
 
+export interface BeginnerTutorialMobilePresentation {
+  title: string;
+  body: string;
+  anchorId: string | null;
+  placement: BeginnerTutorialPlacement;
+}
+
 export interface BeginnerTutorialStep {
   id: string;
   kind: BeginnerTutorialKind;
@@ -26,6 +33,28 @@ export interface BeginnerTutorialStep {
   placementAnchorId?: string;
   placement: BeginnerTutorialPlacement;
   lockSidebarExpanded: boolean;
+  /** Copy and highlight used when the shell uses the bottom bar instead of the sidebar. */
+  mobile?: BeginnerTutorialMobilePresentation;
+}
+
+/** Picks the phone presentation when the viewport matches the mobile shell. */
+export function presentBeginnerTutorialStep(
+  step: BeginnerTutorialStep,
+  isMobileLayout: boolean
+): BeginnerTutorialStep {
+  if (!isMobileLayout || !step.mobile) {
+    return step;
+  }
+
+  return {
+    ...step,
+    title: step.mobile.title,
+    body: step.mobile.body,
+    anchorId: step.mobile.anchorId,
+    placementAnchorId: undefined,
+    placement: step.mobile.placement,
+    lockSidebarExpanded: false,
+  };
 }
 
 export const BEGINNER_TUTORIAL_STEPS: BeginnerTutorialStep[] = [
@@ -33,7 +62,7 @@ export const BEGINNER_TUTORIAL_STEPS: BeginnerTutorialStep[] = [
     id: 'invite',
     kind: 'invite',
     title: 'Take a quick tour?',
-    body: 'A short walk through Dashboard, the sidebar, Portfolio, Rebalancing, News, and ticker chat. Skip if you already know the app — you can replay this from Profile.',
+    body: 'A short walk through Dashboard, navigation, Portfolio, Rebalancing, News, and the AI chat. Skip if you already know the app — you can replay this from Profile.',
     route: ROUTES.DASHBOARD,
     anchorId: null,
     placement: 'center',
@@ -59,6 +88,12 @@ export const BEGINNER_TUTORIAL_STEPS: BeginnerTutorialStep[] = [
     anchorId: BEGINNER_TUTORIAL_ANCHORS.sidebar,
     placement: 'right',
     lockSidebarExpanded: true,
+    mobile: {
+      title: 'Main tools are along the bottom',
+      body: 'Dashboard, Portfolio, and News sit in the bar. More opens Rebalancing and the research tools.',
+      anchorId: BEGINNER_TUTORIAL_ANCHORS.bottomNav,
+      placement: 'top',
+    },
   },
   {
     id: 'importer',
@@ -105,8 +140,8 @@ export const BEGINNER_TUTORIAL_STEPS: BeginnerTutorialStep[] = [
   {
     id: 'tickerChat',
     kind: 'coach',
-    title: 'Stats and ticker chat',
-    body: 'Look at statistics for a specific stock, then ask anything in the AI chat. Answers stay on this ticker — not general investment advice.',
+    title: 'The chat follows this screen',
+    body: 'Ask about the chart and fundamentals on this ticker. The same thread stays with you on the next page and reads that screen too. Sharing your position size is optional — this is not investment advice.',
     route: buildBeginnerTutorialTickerPath(),
     anchorId: BEGINNER_TUTORIAL_ANCHORS.tickerChat,
     placement: 'left',

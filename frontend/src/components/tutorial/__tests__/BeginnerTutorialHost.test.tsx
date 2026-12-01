@@ -1,7 +1,8 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ROUTES } from '../../../constants';
+import { DASHBOARD_CARD_MOBILE_VIEWPORT_QUERY, ROUTES } from '../../../constants';
 import {
+  BEGINNER_TUTORIAL_NEXT_LABEL,
   BEGINNER_TUTORIAL_SKIP_LABEL,
   BEGINNER_TUTORIAL_START_LABEL,
   BEGINNER_TUTORIAL_STEPS,
@@ -80,5 +81,25 @@ describe('BeginnerTutorialHost', () => {
     expect(
       await screen.findByRole('heading', { name: BEGINNER_TUTORIAL_STEPS[1].title })
     ).toBeInTheDocument();
+  });
+
+  it('describes the bottom bar when the tour reaches navigation on a phone', async () => {
+    window.matchMedia = jest.fn().mockImplementation((query: string) => ({
+      matches: query === DASHBOARD_CARD_MOBILE_VIEWPORT_QUERY,
+      media: query,
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    })) as unknown as typeof window.matchMedia;
+
+    const user = userEvent.setup();
+    renderHost();
+
+    await user.click(screen.getByRole('button', { name: BEGINNER_TUTORIAL_START_LABEL }));
+    await user.click(await screen.findByRole('button', { name: BEGINNER_TUTORIAL_NEXT_LABEL }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Main tools are along the bottom' })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/More opens Rebalancing/)).toBeInTheDocument();
   });
 });
