@@ -245,6 +245,9 @@ export const TICKER_CHAT_PAGE_MESSAGE_LABEL = 'Message about this page';
 export const TICKER_CHAT_QUOTE_CHECKED_LABEL = 'Krepton quote';
 export const TICKER_CHAT_FACT_CHECK_CORRECTED_LABEL = 'Numbers aligned to the Krepton quote';
 export const TICKER_CHAT_WEB_SEARCH_LABEL = 'Web search';
+export const GROUNDING_SOURCES_LABEL = 'Sources';
+export const GROUNDING_MAX_SOURCES = 8;
+export const GROUNDING_SEARCH_ENTRY_HTML_MAX_CHARS = 20_000;
 export const TICKER_CHAT_INCLUDE_HOLDING_STORAGE_KEY = 'krepton_ticker_chat_include_holding_v1';
 /** Previous app threads kept in this tab after New chat. Not sent to the API store. */
 export const TICKER_CHAT_ARCHIVED_THREAD_LIMIT = 2;

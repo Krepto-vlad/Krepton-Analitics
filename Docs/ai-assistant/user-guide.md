@@ -8,7 +8,7 @@ You must be signed in. The Gemini API key never leaves the server.
 
 | Surface | Where | What you get |
 |---------|--------|----------------|
-| **AI chat** | Chat button on any screen | Questions about the **open screen** or any ticker you name: price, your position, risks, news context. A named ticker that is not on the page gets a price chart inside the reply |
+| **AI chat** | Chat button on any screen | Questions about the **open screen** or any ticker you name: price, your position, risks, news context. Before it answers, the server can look up a live quote, your holding (only if sharing is on), and up to three headlines. A named ticker that is not on the page gets a price chart inside the reply |
 | **News briefing** | **News** → generate today’s summary | Structured briefing for 1–5 **holdings** (cached for the rest of the day) |
 | **Alignment explain** | Rebalancing / dashboard | Why weights drifted vs a target mix |
 | **Import mapping** | Broker import | Help mapping odd CSV/XLSX headers (heuristic first) |
@@ -19,7 +19,7 @@ The chat shows a quota badge (`remaining/limit left today`) and a processing sta
 
 1. Add or import at least one position (optional for chat, required for briefing/P&amp;L context).
 2. Open any screen, or search a ticker and open its page.
-3. Open the AI drawer. Pick a suggestion or type a question (max 1000 characters). You can name a ticker in the question (`How is NVDA doing?`); Krepton looks up a fresh quote for it.
+3. Open the AI drawer. Pick a suggestion or type a question (max 1000 characters). You can name a ticker in the question (`How is NVDA doing?`). The server looks up a fresh quote, and the model may also request that quote, your holding, or headlines while it writes the answer.
 4. Leave **Share my portfolio data with this chat** ticked if you want answers about your positions, weights, dividends, watchlist, and backtest inputs. Untick it to send only public market data for that question.
 5. Read the answer **and** the AI notice. The **Krepton quote** strip under the reply is the live price/position we trust.
 
@@ -54,4 +54,4 @@ Exact example dialogs: [AI dialog appendix](./dialogs.md).
 | Ticker typos | Near-miss spellings of the **open** ticker (e.g. `ttwwo` → `TTWO`) are rewritten before Gemini |
 | Krepton quote strip | Live Yahoo quote (and your position if you hold it) checked against the reply |
 | Numbers aligned… | The model stated a different price/position; we appended Krepton figures |
-| Web search | Google Search may run in the background; Krepton does not show outbound source links |
+| Web search | When search is on, the reply keeps a Sources list and a Google Search suggestion. A link written inside the sentence is removed. A headline from the chat tool keeps the publisher name and not a URL |

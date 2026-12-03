@@ -161,6 +161,7 @@ function alignHoldingInsights(
 
 interface CachedBriefingPayload extends NewsSummaryPayload {
   sources?: NewsSummaryResponse['sources'];
+  searchEntryHtml?: string | null;
   groundingEnabled?: boolean;
   includePortfolioContext?: boolean;
 }
@@ -205,7 +206,8 @@ function buildNewsSummaryResponse(params: {
     ),
     marketDrivers: params.payload.marketDrivers ?? [],
     marketBenchmark: extractSp500Benchmark(params.macroSnapshots),
-    sources: [],
+    sources: params.payload.sources ?? [],
+    searchEntryHtml: params.payload.searchEntryHtml ?? null,
     disclaimer: AI_NEWS_SUMMARY_DISCLAIMER,
     fromCache: params.fromCache,
     quota: params.quota,
@@ -262,7 +264,8 @@ export async function generateUserNewsSummary(
 
   const cachePayload: CachedBriefingPayload = {
     ...generationResult.payload,
-    sources: [],
+    sources: generationResult.sources,
+    searchEntryHtml: generationResult.searchEntryHtml ?? null,
     groundingEnabled: generationResult.groundingEnabled,
     includePortfolioContext,
   };

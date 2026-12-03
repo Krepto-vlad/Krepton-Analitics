@@ -4,6 +4,7 @@ import { LOADING_MESSAGES } from '../../../constants';
 import type { TickerChatUiMessage } from '../../../types/ai.types';
 import { toVisibleTickerChatMessage } from '../../../utils/tickerChatSession';
 import { ChatMarkdown } from '../../../components/ChatMarkdown/ChatMarkdown';
+import { GroundingAttribution } from '../../../components/GroundingAttribution/GroundingAttribution';
 import { Skeleton } from '../../../components/ui';
 import { ChatCompareBars } from './ChatCompareBars';
 import { AssistantMessageMeta } from './AssistantMessageMeta';
@@ -70,6 +71,12 @@ export function TickerChatMessageList({
                     <ChatTickerChartCard key={message.chartTicker} ticker={message.chartTicker} />
                   </Suspense>
                 )}
+              {message.role === 'assistant' && (
+                <GroundingAttribution
+                  sources={message.sources}
+                  searchEntryHtml={message.searchEntryHtml}
+                />
+              )}
               <AssistantMessageMeta message={message} />
             </div>
           ))

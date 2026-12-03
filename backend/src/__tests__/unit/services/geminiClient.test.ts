@@ -24,6 +24,31 @@ jest.mock('../../../config/env.js', () => ({
   },
 }));
 
+jest.mock('../../../services/quoteCacheService.js', () => ({
+  getCachedStockQuote: jest.fn().mockResolvedValue({
+    symbol: 'NVDA',
+    name: 'NVIDIA',
+    price: 100,
+    changePercent: 1,
+    currency: 'USD',
+  }),
+}));
+
+jest.mock('../../../services/newsService.js', () => ({
+  getPortfolioNews: jest
+    .fn()
+    .mockResolvedValue([{ headline: 'Chip demand holds', source: 'Example', timeAgo: '1 hr ago' }]),
+}));
+
+jest.mock('../../../repositories/portfolioRepository.js', () => ({
+  findOrCreatePortfolioAccount: jest.fn(),
+  getPositionsByPortfolioId: jest.fn().mockResolvedValue([]),
+}));
+
+jest.mock('../../../utils/portfolioOwnerToken.js', () => ({
+  computePortfolioOwnerToken: jest.fn(() => 'owner-token'),
+}));
+
 jest.mock('../../../utils/logger.js', () => ({
   logger: {
     info: jest.fn(),
@@ -32,7 +57,12 @@ jest.mock('../../../utils/logger.js', () => ({
   },
 }));
 
-import { AI_TICKER_CHAT_MAX_OUTPUT_TOKENS, GEMINI_THINKING_LEVEL } from '../../../constants.js';
+import {
+  AI_TICKER_CHAT_MAX_OUTPUT_TOKENS,
+  GEMINI_FALLBACK_MODEL,
+  GEMINI_MODEL,
+  GEMINI_THINKING_LEVEL,
+} from '../../../constants.js';
 import {
   generateAlignmentExplanationWithGemini,
   generateBriefingWithGemini,
@@ -246,10 +276,8 @@ describe('geminiClient', () => {
       );
 
       expect(result.groundingEnabled).toBe(true);
-      expect(result.sources).toEqual([
-        { title: 'Duplicate', url: 'https://example.com/a' },
-        { title: 'not a url', url: 'not a url' },
-      ]);
+      expect(result.sources).toEqual([{ title: 'Duplicate', url: 'https://example.com/a' }]);
+      expect(result.searchEntryHtml).toBeNull();
     });
 
     it('maps Gemini 429 quota errors to 503', async () => {
@@ -483,6 +511,7 @@ describe('geminiClient', () => {
       await expect(generateTickerChatReplyWithGemini(chatContext())).resolves.toEqual({
         reply: 'Apple moved with the broader market.',
         sources: [],
+        searchEntryHtml: null,
         groundingEnabled: false,
       });
 
@@ -526,21 +555,80 @@ describe('geminiClient', () => {
           groundingMetadata: {
             webSearchQueries: ['AAPL news today'],
             groundingChunks: [{ web: { uri: 'https://example.com/aapl', title: 'Apple news' } }],
+            groundingSupports: [
+              {
+                segment: { text: 'Apple sold off with the market.' },
+                groundingChunkIndices: [0],
+              },
+            ],
+            searchEntryPoint: {
+              renderedContent: '<div class="search-chip">Search</div>',
+            },
           },
         })
       );
 
       await expect(generateTickerChatReplyWithGemini(chatContext())).resolves.toEqual({
-        reply: expect.stringMatching(/Apple/i),
+        reply: 'Apple sold off with the market.[1] Not financial advice.',
         sources: [{ title: 'Apple news', url: 'https://example.com/aapl' }],
+        searchEntryHtml: '<div class="search-chip">Search</div>',
         groundingEnabled: true,
       });
 
-      expect(mockPost.mock.calls[0]?.[1]).toEqual(
-        expect.objectContaining({
-          tools: [{ google_search: {} }],
+      const requestBody = mockPost.mock.calls[0]?.[1] as {
+        tools?: Array<{ functionDeclarations?: unknown[]; google_search?: unknown }>;
+      };
+      expect(requestBody.tools?.[0]?.functionDeclarations).toHaveLength(3);
+      expect(requestBody.tools?.[1]).toEqual({ google_search: {} });
+      expect(
+        (requestBody as { toolConfig?: { includeServerSideToolInvocations?: boolean } }).toolConfig
+      ).toEqual({ includeServerSideToolInvocations: true });
+    });
+
+    it('runs a tool and sends the result back before the answer', async () => {
+      mockPost
+        .mockResolvedValueOnce({
+          data: {
+            candidates: [
+              {
+                content: {
+                  parts: [{ functionCall: { name: 'get_quote', args: { ticker: 'NVDA' } } }],
+                },
+              },
+            ],
+          },
         })
+        .mockResolvedValueOnce(geminiTextResponse('NVDA is at the tool price.'));
+
+      await expect(generateTickerChatReplyWithGemini(chatContext())).resolves.toEqual(
+        expect.objectContaining({ reply: 'NVDA is at the tool price.' })
       );
+
+      const followUp = mockPost.mock.calls[1]?.[1] as {
+        contents?: Array<{
+          role?: string;
+          parts?: Array<{ functionResponse?: { name?: string } }>;
+        }>;
+      };
+      const toolTurn = followUp.contents?.find((message) =>
+        message.parts?.some((part) => part.functionResponse)
+      );
+      expect(toolTurn?.parts?.[0]?.functionResponse?.name).toBe('get_quote');
+    });
+
+    it('retries a busy primary model on the fallback model', async () => {
+      mockPost
+        .mockRejectedValueOnce(axiosError(503))
+        .mockResolvedValueOnce(
+          geminiTextResponse('Apple sold off with the market. Not financial advice.')
+        );
+
+      await expect(generateTickerChatReplyWithGemini(chatContext())).resolves.toEqual(
+        expect.objectContaining({ reply: expect.stringMatching(/Apple/i) })
+      );
+
+      expect(mockPost.mock.calls[0]?.[0]).toBe(`/models/${GEMINI_MODEL}:generateContent`);
+      expect(mockPost.mock.calls[1]?.[0]).toBe(`/models/${GEMINI_FALLBACK_MODEL}:generateContent`);
     });
   });
 });

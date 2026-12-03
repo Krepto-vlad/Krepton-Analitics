@@ -270,6 +270,7 @@ export async function sendTickerChatMessage(
       disclaimer: AI_TICKER_CHAT_DISCLAIMER,
       quota,
       sources: [],
+      searchEntryHtml: null,
       groundingEnabled: false,
       factCheck: buildEmptyTickerChatFactCheck(),
       displayBlocks: [],
@@ -309,6 +310,7 @@ export async function sendTickerChatMessage(
     userMessage: scopeDecision.userMessage,
     screenContextText: screenContext?.promptText ?? null,
     questionContextText: questionMarket.promptText,
+    userId,
   };
 
   const generation = await generateTickerChatReplyWithGemini(promptContext);
@@ -356,7 +358,8 @@ export async function sendTickerChatMessage(
     reply: deliveredReply,
     disclaimer: AI_TICKER_CHAT_DISCLAIMER,
     quota,
-    sources: [],
+    sources: blocked ? [] : generation.sources,
+    searchEntryHtml: blocked ? null : (generation.searchEntryHtml ?? null),
     groundingEnabled: blocked ? false : generation.groundingEnabled,
     factCheck: factChecked.factCheck,
     displayBlocks: mergeDisplayBlocks(
@@ -383,6 +386,7 @@ async function sendPageChatMessage(
       disclaimer: AI_TICKER_CHAT_DISCLAIMER,
       quota,
       sources: [],
+      searchEntryHtml: null,
       groundingEnabled: false,
       factCheck: buildEmptyTickerChatFactCheck(),
       displayBlocks: [],
@@ -415,6 +419,7 @@ async function sendPageChatMessage(
     userMessage: scopeDecision.userMessage,
     screenContextText: screenContext?.promptText ?? null,
     questionContextText: questionMarket.promptText,
+    userId,
   };
 
   const generation = await generateTickerChatReplyWithGemini(promptContext);
@@ -455,7 +460,9 @@ async function sendPageChatMessage(
     reply: factChecked.reply,
     disclaimer: AI_TICKER_CHAT_DISCLAIMER,
     quota,
-    sources: [],
+    sources: guardrail.blockedReason === 'none' ? generation.sources : [],
+    searchEntryHtml:
+      guardrail.blockedReason === 'none' ? (generation.searchEntryHtml ?? null) : null,
     groundingEnabled: guardrail.blockedReason === 'none' && generation.groundingEnabled,
     factCheck: factChecked.factCheck,
     displayBlocks: mergeDisplayBlocks(
