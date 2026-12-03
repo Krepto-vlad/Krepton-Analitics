@@ -10,6 +10,8 @@ jest.mock('../../services/stockService.js', () => ({
 jest.mock('../../services/geminiClient.js', () => ({
   generateTickerChatReplyWithGemini: jest.fn().mockResolvedValue({
     reply: 'This screen shows an overview of your watchlist.',
+    sources: [],
+    searchEntryHtml: null,
     groundingEnabled: false,
   }),
 }));

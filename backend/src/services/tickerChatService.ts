@@ -358,7 +358,7 @@ export async function sendTickerChatMessage(
     reply: deliveredReply,
     disclaimer: AI_TICKER_CHAT_DISCLAIMER,
     quota,
-    sources: blocked ? [] : generation.sources,
+    sources: blocked ? [] : (generation.sources ?? []),
     searchEntryHtml: blocked ? null : (generation.searchEntryHtml ?? null),
     groundingEnabled: blocked ? false : generation.groundingEnabled,
     factCheck: factChecked.factCheck,
@@ -460,7 +460,7 @@ async function sendPageChatMessage(
     reply: factChecked.reply,
     disclaimer: AI_TICKER_CHAT_DISCLAIMER,
     quota,
-    sources: guardrail.blockedReason === 'none' ? generation.sources : [],
+    sources: guardrail.blockedReason === 'none' ? (generation.sources ?? []) : [],
     searchEntryHtml:
       guardrail.blockedReason === 'none' ? (generation.searchEntryHtml ?? null) : null,
     groundingEnabled: guardrail.blockedReason === 'none' && generation.groundingEnabled,
