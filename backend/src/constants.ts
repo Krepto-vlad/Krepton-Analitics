@@ -62,6 +62,8 @@ export const LOG_EVENT = {
   UNHANDLED_ERROR: 'unhandled_error',
   APP_ERROR: 'app_error',
   OPENAPI_SPEC_MISSING: 'openapi_spec_missing',
+  GEMINI_MODEL_FALLBACK: 'gemini_model_fallback',
+  AI_CHAT_TOOL: 'ai_chat_tool',
 } as const;
 
 export const WS_QUOTE_POLL_INTERVAL_MS = 30_000;
@@ -391,6 +393,7 @@ export const AI_CHAT_TICKER_TYPO_MIN_TICKER_LENGTH = 3;
 export const AI_CHAT_FACT_CHECK_PRICE_RELATIVE_TOLERANCE = 0.05;
 export const AI_CHAT_FACT_CHECK_SHARES_ABS_TOLERANCE = 0.0001;
 export const GEMINI_GROUNDING_MAX_SOURCES = 8;
+export const GEMINI_SEARCH_ENTRY_HTML_MAX_CHARS = 20_000;
 export const AI_CHAT_FACT_CHECK_MARKER_EN = 'Krepton fact-check:';
 export const AI_CHAT_FACT_CHECK_MARKER_RU = 'Проверка Krepton:';
 
@@ -405,6 +408,13 @@ export const AI_BRIEFING_SP500_TICKER = 'SPY';
 
 export const GEMINI_API_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
 export const GEMINI_MODEL = 'gemini-3.8-flash';
+/** Used once when the primary model times out or returns 429/5xx. */
+export const GEMINI_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
+export const AI_CHAT_TOOL_GET_QUOTE = 'get_quote';
+export const AI_CHAT_TOOL_GET_HOLDING = 'get_holding';
+export const AI_CHAT_TOOL_GET_HEADLINES = 'get_headlines';
+export const AI_CHAT_MAX_TOOL_ROUNDS = 3;
+export const AI_CHAT_TOOL_HEADLINE_LIMIT = 3;
 /**
  * Gemini 3.8 thinks by default (`medium`), and those tokens count against maxOutputTokens.
  * `low` is the supported minimum and keeps chat plus JSON inside the request timeout.

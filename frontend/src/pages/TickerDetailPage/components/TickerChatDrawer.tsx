@@ -357,6 +357,8 @@ export function TickerChatDrawer({
           role: 'assistant',
           content: response.reply,
           groundingEnabled: response.groundingEnabled,
+          sources: response.sources,
+          searchEntryHtml: response.searchEntryHtml ?? null,
           factCheck: response.factCheck,
           displayBlocks: response.displayBlocks,
           ...(response.chartTicker ? { chartTicker: response.chartTicker } : {}),

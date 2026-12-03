@@ -117,6 +117,8 @@ A limit answers `429` with the same error envelope.
 
 Those AI routes, and the import-schema assist inside a file preview, also stop at a UTC-day quota. The same `429` is used. The counters reset at the next UTC midnight.
 
+When `GEMINI_GROUNDING_ENABLED` is true, ticker chat and the news briefing add `sources` and `searchEntryHtml`. `sources` is `{ title, url }[]` from Google Search. `searchEntryHtml` is the Search suggestion HTML. Both are empty when search did not run. A URL typed into the chat sentence is removed before `reply` is returned.
+
 | Feature | Free / day | Paid / day |
 | ------- | ---------- | ---------- |
 | News summary | 5 | 50 |

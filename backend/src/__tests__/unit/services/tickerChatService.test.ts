@@ -402,14 +402,14 @@ describe('tickerChatService', () => {
     });
 
     expect(result.groundingEnabled).toBe(true);
-    expect(result.sources).toEqual([]);
+    expect(result.sources).toEqual([{ title: 'Rumor', url: 'https://example.com/rumor' }]);
     expect(result.factCheck.quoteVerified).toBe(false);
     expect(result.factCheck.corrected).toBe(true);
     expect(result.reply).toContain('Krepton fact-check:');
     expect(result.reply).toContain('USD 190.00');
   });
 
-  it('does not return grounding URLs to the client', async () => {
+  it('returns grounding sources and strips links typed in the reply', async () => {
     mockedQuote.mockResolvedValue({
       ...buildEmptyStockQuote('AAPL'),
       name: 'Apple Inc.',
@@ -428,7 +428,7 @@ describe('tickerChatService', () => {
       message: 'What moved the price?',
     });
 
-    expect(result.sources).toEqual([]);
+    expect(result.sources).toEqual([{ title: 'Phish', url: 'https://evil.example/phish' }]);
     expect(result.reply).toContain('News broke. Read this.');
     expect(result.reply).not.toContain('http');
   });

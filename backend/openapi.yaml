@@ -1323,6 +1323,7 @@ components:
           disclaimer,
           quota,
           sources,
+          searchEntryHtml,
           groundingEnabled,
           factCheck,
           displayBlocks,
@@ -1340,8 +1341,19 @@ components:
           type: object
         sources:
           type: array
+          description: Google Search grounding chunks for this reply. Empty when search was not used.
           items:
             type: object
+            required: [title, url]
+            properties:
+              title:
+                type: string
+              url:
+                type: string
+        searchEntryHtml:
+          type: string
+          nullable: true
+          description: Google Search suggestion HTML returned with a grounded reply. Render it unchanged.
         groundingEnabled:
           type: boolean
         factCheck:

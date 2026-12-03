@@ -31,6 +31,7 @@ import {
   savePersistedNewsBriefing,
 } from '../../../../utils/newsBriefingStorage';
 import { buildLogoByTicker } from '../../../../utils/tickerLogos';
+import { GroundingAttribution } from '../../../../components/GroundingAttribution/GroundingAttribution';
 import styles from './NewsSummaryPanel.module.scss';
 
 interface NewsSummaryPanelProps {
@@ -520,6 +521,10 @@ export function NewsSummaryPanel({
             </section>
           )}
 
+          <GroundingAttribution
+            sources={summary.sources}
+            searchEntryHtml={summary.searchEntryHtml}
+          />
           <AiGeneratedNotice />
           <p className={styles.disclaimer}>{summary.disclaimer}</p>
         </div>

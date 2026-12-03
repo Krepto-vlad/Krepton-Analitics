@@ -231,7 +231,8 @@ describe('newsSummaryService', () => {
     expect(mockedSaveCache).toHaveBeenCalled();
     expect(mockedRecord).toHaveBeenCalledWith('user-1', 'news_summary');
     expect(result.fromCache).toBe(false);
-    expect(result.sources).toEqual([]);
+    expect(result.sources).toEqual([{ title: 'Reuters', url: 'https://example.com' }]);
+    expect(result.searchEntryHtml).toBeNull();
   });
 
   it('does not spend daily quota when Gemini fails', async () => {

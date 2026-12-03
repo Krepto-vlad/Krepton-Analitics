@@ -45,6 +45,7 @@ export interface NewsSummaryResponse {
   marketDrivers: NewsSummaryMarketDriver[];
   marketBenchmark?: NewsSummaryMarketBenchmark | null;
   sources: NewsSummarySource[];
+  searchEntryHtml?: string | null;
   disclaimer: string;
   fromCache: boolean;
   quota: AiQuotaStatus;
@@ -278,6 +279,7 @@ export interface TickerChatResponse {
   disclaimer: string;
   quota: AiQuotaStatus;
   sources: NewsSummarySource[];
+  searchEntryHtml?: string | null;
   groundingEnabled: boolean;
   factCheck: TickerChatFactCheck;
   displayBlocks?: TickerChatDisplayBlock[];
@@ -290,6 +292,8 @@ export interface TickerChatUiMessage {
   role: TickerChatRole;
   content: string;
   groundingEnabled?: boolean;
+  sources?: NewsSummarySource[];
+  searchEntryHtml?: string | null;
   factCheck?: TickerChatFactCheck;
   displayBlocks?: TickerChatDisplayBlock[];
   chartTicker?: string;

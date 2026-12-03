@@ -10,7 +10,7 @@ Each folder below covers one area of the project and holds its documents, diagra
 | [backend/](./backend/README.md) | API architecture, ADR, [API reference](./backend/api-reference.md) |
 | [frontend/](./frontend/README.md) | SPA structure, responsive layouts, screenshots, Lighthouse |
 | [database/](./database/README.md) | Dictionary, ER diagram, query plans, roles |
-| [ai-assistant/](./ai-assistant/README.md) | Chat and news briefing, guardrails, [user guide](./ai-assistant/user-guide.md), [dialogs](./ai-assistant/dialogs.md), [latency](./ai-assistant/lab-latency.md) |
+| [ai-assistant/](./ai-assistant/README.md) | Chat and news briefing, [user guide](./ai-assistant/user-guide.md), [prompts](./ai-assistant/prompts.md), [dialogs](./ai-assistant/dialogs.md), [latency](./ai-assistant/lab-latency.md) |
 | [cloud/](./cloud/README.md) | Azure setup and [deployment steps](./cloud/deployment.md) |
 | [ci-cd/](./ci-cd/README.md) | GitHub Actions pipelines |
 | [automated-tests/](./automated-tests/README.md) | Unit, integration, contract, property, and load tests, coverage |

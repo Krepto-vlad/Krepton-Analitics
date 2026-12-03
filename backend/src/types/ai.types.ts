@@ -52,6 +52,7 @@ export interface NewsSummaryResponse {
   marketDrivers: NewsSummaryMarketDriver[];
   marketBenchmark: NewsSummaryMarketBenchmark | null;
   sources: NewsSummarySource[];
+  searchEntryHtml: string | null;
   disclaimer: string;
   fromCache: boolean;
   quota: AiQuotaStatus;
@@ -205,6 +206,8 @@ export interface TickerChatPromptContext {
   screenContextText?: string | null;
   /** Fresh quotes for companies named in this message. The subject of the answer. */
   questionContextText?: string | null;
+  /** Signed-in user. Holding lookups use it only when portfolio sharing is on. */
+  userId?: string;
 }
 
 export interface TickerChatCompareScreenRequest {
@@ -372,6 +375,7 @@ export type TickerChatDisplayBlock =
 export interface TickerChatGenerationResult {
   reply: string;
   sources: NewsSummarySource[];
+  searchEntryHtml?: string | null;
   groundingEnabled: boolean;
 }
 
@@ -400,6 +404,7 @@ export interface TickerChatResponse {
   disclaimer: string;
   quota: AiQuotaStatus;
   sources: NewsSummarySource[];
+  searchEntryHtml: string | null;
   groundingEnabled: boolean;
   factCheck: TickerChatFactCheck;
   displayBlocks: TickerChatDisplayBlock[];

@@ -27,6 +27,8 @@ import {
   TICKER_CHAT_SCREEN_TICKER_KIND,
   TICKER_CHAT_SCREEN_WATCHLIST_KIND,
   TICKER_CHAT_ARCHIVED_THREAD_LIMIT,
+  GROUNDING_MAX_SOURCES,
+  GROUNDING_SEARCH_ENTRY_HTML_MAX_CHARS,
   TICKER_CHAT_SESSION_MAX_COMPANY_NAME_CHARS,
   TICKER_CHAT_SESSION_MAX_MESSAGE_CHARS,
   TICKER_CHAT_SESSION_MAX_MESSAGE_ID_CHARS,
@@ -46,6 +48,7 @@ import type {
   TickerChatPayoutBarRow,
   TickerChatDisplayBlock,
   TickerChatFactCheck,
+  NewsSummarySource,
   TickerChatHeadlineRow,
   TickerChatMoverBarRow,
   TickerChatUiMessage,
@@ -244,6 +247,16 @@ function readMessage(value: unknown): TickerChatUiMessage | null {
     restoredMessage.groundingEnabled = message.groundingEnabled;
   }
 
+  const sources = readGroundingSources(message.sources);
+  if (sources.length > 0) {
+    restoredMessage.sources = sources;
+  }
+
+  const searchEntryHtml = readSearchEntryHtml(message.searchEntryHtml);
+  if (searchEntryHtml) {
+    restoredMessage.searchEntryHtml = searchEntryHtml;
+  }
+
   const factCheck = readFactCheck(message.factCheck);
   if (factCheck) {
     restoredMessage.factCheck = factCheck;
@@ -262,6 +275,58 @@ function readMessage(value: unknown): TickerChatUiMessage | null {
   }
 
   return restoredMessage;
+}
+
+function isHttpsSourceUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.username.length === 0 && url.password.length === 0;
+  } catch {
+    return false;
+  }
+}
+
+function readGroundingSources(value: unknown): NewsSummarySource[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  const sources: NewsSummarySource[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') {
+      continue;
+    }
+
+    const record = item as { title?: unknown; url?: unknown };
+    if (typeof record.url !== 'string' || !isHttpsSourceUrl(record.url)) {
+      continue;
+    }
+
+    const title = typeof record.title === 'string' ? record.title.trim() : '';
+    sources.push({ title: title || record.url, url: record.url });
+    if (sources.length >= GROUNDING_MAX_SOURCES) {
+      break;
+    }
+  }
+
+  return sources;
+}
+
+function readSearchEntryHtml(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const html = value.trim();
+  if (!html || html.length > GROUNDING_SEARCH_ENTRY_HTML_MAX_CHARS) {
+    return null;
+  }
+
+  if (/<script\b|javascript:/i.test(html)) {
+    return null;
+  }
+
+  return html;
 }
 
 function readCompareBarRow(value: unknown): TickerChatCompareBarRow | null {
