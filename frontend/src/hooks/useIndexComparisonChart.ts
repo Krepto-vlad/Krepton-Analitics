@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ColorType, LineSeries, createChart } from 'lightweight-charts';
 import type { IChartApi, ISeriesApi, LineData, Time } from 'lightweight-charts';
 import type { IndexComparisonPoint } from '../api/portfolioApi';
@@ -7,9 +7,11 @@ import {
   INDEX_COMPARISON_CHART_HEIGHT_PX,
   INDEX_COMPARISON_INDEX_COLOR_FALLBACK,
   INDEX_COMPARISON_PORTFOLIO_COLOR_FALLBACK,
+  INDEX_COMPARISON_PORTFOLIO_LABEL,
 } from '../constants';
 import { formatChartPrice } from './useEquityChart';
 import { useAppSelector } from './useAppSelector';
+import { useChartRangeSelection } from './useChartRangeSelection';
 
 function readCssColor(variableName: string, fallback: string): string {
   if (typeof document === 'undefined') {
@@ -41,7 +43,8 @@ function toLineData(
 
 export function useIndexComparisonChart(
   points: IndexComparisonPoint[],
-  currency: string
+  currency: string,
+  indexLabel: string
 ): { containerRef: RefObject<HTMLDivElement | null> } {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -159,6 +162,21 @@ export function useIndexComparisonChart(
     indexSeriesRef.current.setData(toLineData(points, 'indexValue'));
     chartRef.current.timeScale().fitContent();
   }, [points, isChartReady]);
+
+  const rangeSeries = useMemo(
+    () => [
+      {
+        label: INDEX_COMPARISON_PORTFOLIO_LABEL,
+        points: points.map((point) => ({ time: point.time, value: point.portfolioValue })),
+      },
+      {
+        label: indexLabel,
+        points: points.map((point) => ({ time: point.time, value: point.indexValue })),
+      },
+    ],
+    [indexLabel, points]
+  );
+  useChartRangeSelection(containerRef, chartRef, isChartReady, rangeSeries);
 
   return { containerRef };
 }

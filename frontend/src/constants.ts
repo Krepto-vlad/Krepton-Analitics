@@ -212,6 +212,22 @@ export const CHART_COLORS = {
 export const CHART_TRADE_MARKER_SIZE = 1.25;
 export const CHART_TRADE_TOOLTIP_OFFSET_PX = 12;
 export const CHART_TRADE_TOOLTIP_MIN_TOP_PX = 8;
+/** Leaves the date axis uncovered by a measured range. */
+export const CHART_RANGE_TIME_AXIS_INSET_PX = 26;
+/** Places the percent chip in the upper half of the plot, clear of the date axis. */
+export const CHART_RANGE_LABEL_TOP_PERCENT = 42;
+export const CHART_RANGE_LABEL_EDGE_PX = 8;
+export const CHART_RANGE_MIN_BAND_PX = 2;
+export const CHART_RANGE_PERCENT_FRACTION_DIGITS = 2;
+/** A starting price this close to zero has no meaningful percent change. */
+export const CHART_RANGE_ZERO_BASE = 0.005;
+export const CHART_RANGE_FINGER_COUNT = 2;
+export const CHART_RANGE_MISSING_LABEL = '—';
+export const CHART_RANGE_UP_WORD = 'Up';
+export const CHART_RANGE_DOWN_WORD = 'Down';
+export const CHART_RANGE_UNCHANGED_WORD = 'Unchanged';
+export const CHART_RANGE_FROM_WORD = 'from';
+export const CHART_RANGE_TO_WORD = 'to';
 
 export const DEFAULT_TICKER = 'AAPL';
 export const DEFAULT_PERIOD = '1y';

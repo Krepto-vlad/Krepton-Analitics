@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AreaSeries, ColorType, createChart, createSeriesMarkers } from 'lightweight-charts';
 import type {
   AreaData,
@@ -13,6 +13,7 @@ import type { PortfolioTransaction } from '../api/portfolioApi';
 import { CHART_COLORS } from '../constants';
 import { useAppSelector } from './useAppSelector';
 import { formatChartIndexLevel, formatChartPrice } from './useEquityChart';
+import { useChartRangeSelection } from './useChartRangeSelection';
 import type { OhlcvCandle } from '../types/stock.types';
 
 export interface UseTickerPriceChartOptions {
@@ -124,7 +125,8 @@ export function useTickerPriceChart(
       },
       handleScale: {
         mouseWheel: false,
-        pinch: true,
+        // Two fingers measure a price range, so pinch does not zoom.
+        pinch: false,
         axisPressedMouseMove: true,
         axisDoubleClickReset: true,
       },
@@ -144,7 +146,7 @@ export function useTickerPriceChart(
         },
         handleScale: {
           mouseWheel: isEnabled,
-          pinch: true,
+          pinch: false,
           axisPressedMouseMove: true,
           axisDoubleClickReset: true,
         },
@@ -300,6 +302,16 @@ export function useTickerPriceChart(
   }, [isChartReady, trades]);
 
   const activeHoveredTrade = candles.length > 0 ? hoveredTrade : null;
+  const rangeSeries = useMemo(
+    () => [
+      {
+        label: null,
+        points: candles.map((candle) => ({ time: candle.time, value: candle.close })),
+      },
+    ],
+    [candles]
+  );
+  useChartRangeSelection(containerRef, chartRef, isChartReady, rangeSeries);
 
   return { containerRef, hoveredTrade: activeHoveredTrade };
 }

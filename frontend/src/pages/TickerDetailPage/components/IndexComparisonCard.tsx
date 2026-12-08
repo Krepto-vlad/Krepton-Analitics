@@ -237,11 +237,13 @@ function ComparisonTable({
 function ComparisonChart({
   points,
   currency,
+  indexLabel,
 }: {
   points: IndexComparisonPoint[];
   currency: Currency;
+  indexLabel: string;
 }) {
-  const { containerRef } = useIndexComparisonChart(points, currency);
+  const { containerRef } = useIndexComparisonChart(points, currency, indexLabel);
   return (
     <div
       ref={containerRef}
@@ -346,7 +348,11 @@ export function IndexComparisonCard({ ticker, displayCurrency }: IndexComparison
       )}
 
       {visiblePoints.length > 0 && (
-        <ComparisonChart points={visiblePoints} currency={displayCurrency} />
+        <ComparisonChart
+          points={visiblePoints}
+          currency={displayCurrency}
+          indexLabel={indexLabel}
+        />
       )}
 
       {latestIsReady && comparison && (

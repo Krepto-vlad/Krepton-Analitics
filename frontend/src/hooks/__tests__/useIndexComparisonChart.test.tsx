@@ -4,6 +4,13 @@ import { createTestStore } from '../../__tests__/renderWithProviders';
 import { useIndexComparisonChart } from '../useIndexComparisonChart';
 
 const fitContent = jest.fn();
+const timeScale = {
+  fitContent,
+  subscribeVisibleLogicalRangeChange: jest.fn(),
+  unsubscribeVisibleLogicalRangeChange: jest.fn(),
+  timeToCoordinate: jest.fn(() => null),
+  coordinateToTime: jest.fn(() => null),
+};
 
 jest.mock(
   'lightweight-charts',
@@ -16,18 +23,22 @@ jest.mock(
         setData: jest.fn(),
       }),
       applyOptions: jest.fn(),
-      timeScale: () => ({ fitContent }),
+      timeScale: () => timeScale,
       remove: jest.fn(),
+      subscribeClick: jest.fn(),
+      unsubscribeClick: jest.fn(),
+      subscribeCrosshairMove: jest.fn(),
+      unsubscribeCrosshairMove: jest.fn(),
     }),
   }),
   { virtual: true }
 );
 
-let resizeObserverCallback: ResizeObserverCallback | null = null;
+const resizeObserverCallbacks: ResizeObserverCallback[] = [];
 
 class ResizeObserverStub implements ResizeObserver {
   constructor(callback: ResizeObserverCallback) {
-    resizeObserverCallback = callback;
+    resizeObserverCallbacks.push(callback);
   }
 
   observe(): void {}
@@ -43,7 +54,8 @@ function ChartHarness() {
       { time: '2024-05-09', portfolioValue: 50, indexValue: 50 },
       { time: '2026-05-09', portfolioValue: 10000, indexValue: 7000 },
     ],
-    'USD'
+    'USD',
+    'S&P 500'
   );
 
   return <div ref={containerRef} data-testid="comparison-chart" />;
@@ -54,7 +66,7 @@ describe('useIndexComparisonChart', () => {
 
   beforeEach(() => {
     fitContent.mockClear();
-    resizeObserverCallback = null;
+    resizeObserverCallbacks.length = 0;
     globalThis.ResizeObserver = ResizeObserverStub;
   });
 
@@ -76,7 +88,9 @@ describe('useIndexComparisonChart', () => {
     expect(fitsAfterData).toBeGreaterThan(0);
 
     act(() => {
-      resizeObserverCallback?.([], {} as ResizeObserver);
+      for (const callback of resizeObserverCallbacks) {
+        callback([], {} as ResizeObserver);
+      }
     });
 
     expect(fitContent.mock.calls.length).toBeGreaterThan(fitsAfterData);

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createChart, ColorType, AreaSeries } from 'lightweight-charts';
 import type { IChartApi, ISeriesApi, AreaData, Time } from 'lightweight-charts';
 import type { EquityDataPoint } from '../types/portfolio.types';
 import { EQUITY_PERIODS, CHART_COLORS } from '../constants';
 import { useAppSelector } from './useAppSelector';
+import { useChartRangeSelection } from './useChartRangeSelection';
 
 export type EquityPeriod = (typeof EQUITY_PERIODS)[number]['value'];
 
@@ -190,6 +191,17 @@ export function useEquityChart(
     seriesRef.current.setData(chartData);
     chartRef.current.timeScale().fitContent();
   }, [filteredHistory, isChartReady]);
+
+  const rangeSeries = useMemo(
+    () => [
+      {
+        label: null,
+        points: filteredHistory.map((point) => ({ time: point.time, value: point.value })),
+      },
+    ],
+    [filteredHistory]
+  );
+  useChartRangeSelection(containerRef, chartRef, isChartReady, rangeSeries);
 
   return { containerRef, selectedPeriod, setSelectedPeriod, filteredHistory, currentValue };
 }
