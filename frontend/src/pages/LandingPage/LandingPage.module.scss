@@ -275,10 +275,19 @@ $landing-pink: #ec4899;
 }
 
 .previewTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
   font-family: $font-mono;
   font-size: 0.8125rem;
   color: $color-foreground-subtle;
   letter-spacing: 0.06em;
+}
+
+.previewMark {
+  width: $brand-mark-size-compact;
+  height: $brand-mark-size-compact;
+  flex-shrink: 0;
 }
 
 .previewLive {

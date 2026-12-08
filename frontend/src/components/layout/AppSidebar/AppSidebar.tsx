@@ -1,7 +1,6 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import {
-  TrendingUp,
   LayoutDashboard,
   BriefcaseBusiness,
   Scale,
@@ -17,6 +16,7 @@ import { useAppSelector } from '../../../hooks/useAppSelector';
 import { useAppDispatch } from '../../../hooks/useAppDispatch';
 import { logoutThunk } from '../../../features/auth/authSlice';
 import { getEmailInitials } from '../../../utils/emailDisplay';
+import { BrandLogo } from '../../brand/BrandLogo/BrandLogo';
 import styles from './AppSidebar.module.scss';
 
 interface NavItem {
@@ -100,7 +100,7 @@ export function AppSidebar({ onExpandedChange }: AppSidebarProps) {
           aria-label="Krepton Analytics home"
         >
           <div className={styles.logoIcon}>
-            <TrendingUp size={14} aria-hidden="true" />
+            <BrandLogo />
           </div>
           <span className={styles.logoText}>
             Krepton <span>Analytics</span>

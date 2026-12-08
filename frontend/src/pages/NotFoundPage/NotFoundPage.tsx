@@ -9,6 +9,7 @@ import {
   ROUTES,
 } from '../../constants';
 import { NOT_FOUND_SEO_METADATA } from '../../constants/seo';
+import { BrandLogo } from '../../components/brand/BrandLogo/BrandLogo';
 import { toCssCustomProperties } from '../../utils/cssCustomProperties';
 import { usePageSeo } from '../../hooks/usePageSeo';
 import styles from './NotFoundPage.module.scss';
@@ -19,6 +20,9 @@ export function NotFoundPage() {
   return (
     <main className={styles.page}>
       <div className={styles.content}>
+        <Link to={ROUTES.HOME} className={styles.brandLink} aria-label="Krepton Analytics">
+          <BrandLogo />
+        </Link>
         <p className={styles.code} aria-label={NOT_FOUND_CODE_LABEL}>
           <span className={styles.digit} aria-hidden="true">
             {NOT_FOUND_STATUS_DIGIT}

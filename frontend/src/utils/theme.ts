@@ -1,4 +1,5 @@
 import {
+  BRAND_FAVICON_PATH_BY_THEME,
   DEFAULT_THEME,
   PREFERS_COLOR_SCHEME_LIGHT_QUERY,
   THEME_STORAGE_KEY,
@@ -51,4 +52,9 @@ export function applyThemeToDocument(theme: Theme): void {
   const root = document.documentElement;
   root.setAttribute('data-theme', theme);
   root.style.colorScheme = theme;
+
+  const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (favicon) {
+    favicon.setAttribute('href', BRAND_FAVICON_PATH_BY_THEME[theme]);
+  }
 }

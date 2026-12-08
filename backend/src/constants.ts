@@ -113,6 +113,13 @@ export const ACCOUNT_DELETE_CONFIRMATION = 'DELETE ACCOUNT';
 export const PORTFOLIO_EXPORT_SCHEMA_VERSION = 2;
 export const EMAIL_VERIFICATION_TOKEN_BYTES = 32;
 export const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
+/** Inline image id. Mail clients block SVG, so the message carries a PNG. */
+export const EMAIL_LOGO_CID = 'krepton-logo';
+export const EMAIL_LOGO_FILE_NAME = 'krepton-email-logo.png';
+export const EMAIL_LOGO_ALT_TEXT = 'Krepton Analytics';
+export const EMAIL_LOGO_DISPLAY_SIZE_PX = 40;
+export const EMAIL_LOGO_SOURCE_RELATIVE_PATH = 'src/assets/krepton-email-logo.png';
+export const EMAIL_LOGO_DIST_RELATIVE_PATH = 'dist/assets/krepton-email-logo.png';
 export const PASSWORD_RESET_TOKEN_BYTES = 32;
 export const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000; // 1 hour
 export const PASSWORD_RESET_REQUEST_GENERIC_MESSAGE =

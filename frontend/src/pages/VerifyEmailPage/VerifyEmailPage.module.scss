@@ -19,6 +19,12 @@
   align-items: flex-start;
 }
 
+.brandLink {
+  display: block;
+  width: $brand-mark-size-auth;
+  height: $brand-mark-size-auth;
+}
+
 .icon {
   color: $color-primary;
 }

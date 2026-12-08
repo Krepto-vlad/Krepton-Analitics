@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { matchPath, useLocation } from 'react-router-dom';
+import { Link, matchPath, useLocation } from 'react-router-dom';
 import { Bell, Sun, Moon } from 'lucide-react';
+import { BrandLogo } from '../../brand/BrandLogo/BrandLogo';
 import { ROUTES, CURRENCY_OPTIONS } from '../../../constants';
 import type { Currency } from '../../../constants';
 import type { Theme } from '../../../constants';
@@ -62,6 +63,13 @@ export function AppHeader({
   return (
     <header className={`${styles.header} ${isSidebarExpanded ? styles.sidebarExpanded : ''}`}>
       <div className={styles.left}>
+        <Link
+          to={ROUTES.DASHBOARD}
+          className={styles.brandLink}
+          aria-label="Krepton Analytics home"
+        >
+          <BrandLogo />
+        </Link>
         <h1 className={styles.pageTitle}>{pageTitle}</h1>
         <span className={styles.liveBadge}>LIVE</span>
       </div>

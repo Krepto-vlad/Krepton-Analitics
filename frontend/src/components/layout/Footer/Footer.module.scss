@@ -38,14 +38,10 @@
 }
 
 .footerBrandIcon {
-  width: 20px;
-  height: 20px;
-  border-radius: $radius-sm;
-  background: $color-primary;
-  color: $color-on-primary;
+  width: $brand-mark-size-compact;
+  height: $brand-mark-size-compact;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-shrink: 0;
 }
 
 .footerEmail {

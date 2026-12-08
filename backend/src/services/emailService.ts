@@ -1,7 +1,48 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import nodemailer from 'nodemailer';
+import {
+  EMAIL_LOGO_ALT_TEXT,
+  EMAIL_LOGO_CID,
+  EMAIL_LOGO_DISPLAY_SIZE_PX,
+  EMAIL_LOGO_DIST_RELATIVE_PATH,
+  EMAIL_LOGO_FILE_NAME,
+  EMAIL_LOGO_SOURCE_RELATIVE_PATH,
+} from '../constants.js';
 import { env, isSmtpConfigured } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { logger } from '../utils/logger.js';
+
+function resolveEmailLogoPath(): string {
+  const sourcePath = path.resolve(process.cwd(), EMAIL_LOGO_SOURCE_RELATIVE_PATH);
+  if (existsSync(sourcePath)) {
+    return sourcePath;
+  }
+
+  return path.resolve(process.cwd(), EMAIL_LOGO_DIST_RELATIVE_PATH);
+}
+
+function buildEmailLogoMarkup(): string {
+  return `
+      <p style="margin: 0 0 20px;">
+        <img
+          src="cid:${EMAIL_LOGO_CID}"
+          width="${EMAIL_LOGO_DISPLAY_SIZE_PX}"
+          height="${EMAIL_LOGO_DISPLAY_SIZE_PX}"
+          alt="${EMAIL_LOGO_ALT_TEXT}"
+          style="display: block; width: ${EMAIL_LOGO_DISPLAY_SIZE_PX}px; height: ${EMAIL_LOGO_DISPLAY_SIZE_PX}px; border: 0;"
+        />
+      </p>`;
+}
+
+function buildEmailHtml(contentHtml: string): string {
+  return `
+    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827; max-width: 560px;">
+      ${buildEmailLogoMarkup()}
+      ${contentHtml}
+    </div>
+  `;
+}
 
 function assertSmtpConfigured(): void {
   if (!isSmtpConfigured) {
@@ -40,6 +81,13 @@ async function sendMail(params: {
       subject: params.subject,
       text: params.text,
       html: params.html,
+      attachments: [
+        {
+          filename: EMAIL_LOGO_FILE_NAME,
+          path: resolveEmailLogoPath(),
+          cid: EMAIL_LOGO_CID,
+        },
+      ],
     });
   } catch (error) {
     logger.error({ err: error }, 'Failed to send email');
@@ -58,8 +106,7 @@ function buildVerificationEmailBody(verificationUrl: string): { text: string; ht
     'If you did not create a Krepton Analytics account, you can ignore this message.',
   ].join('\n');
 
-  const html = `
-    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827; max-width: 560px;">
+  const html = buildEmailHtml(`
       <h2 style="margin: 0 0 12px; font-size: 20px;">Confirm your email</h2>
       <p style="margin: 0 0 16px;">
         Thanks for creating a Krepton Analytics account. Click the button below to verify your email
@@ -82,8 +129,7 @@ function buildVerificationEmailBody(verificationUrl: string): { text: string; ht
       <p style="margin: 0; font-size: 12px; color: #6b7280;">
         This link expires in 24 hours. If you did not create this account, you can ignore this email.
       </p>
-    </div>
-  `;
+  `);
 
   return { text, html };
 }
@@ -99,8 +145,7 @@ function buildPasswordResetEmailBody(resetUrl: string): { text: string; html: st
     'If you did not request a password reset, you can ignore this message.',
   ].join('\n');
 
-  const html = `
-    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827; max-width: 560px;">
+  const html = buildEmailHtml(`
       <h2 style="margin: 0 0 12px; font-size: 20px;">Reset your password</h2>
       <p style="margin: 0 0 16px;">
         We received a request to reset your Krepton Analytics password. Click the button below to
@@ -123,8 +168,7 @@ function buildPasswordResetEmailBody(resetUrl: string): { text: string; html: st
       <p style="margin: 0; font-size: 12px; color: #6b7280;">
         This link expires in 1 hour. If you did not request a reset, you can ignore this email.
       </p>
-    </div>
-  `;
+  `);
 
   return { text, html };
 }
@@ -139,8 +183,7 @@ function buildGoogleOnlySignInHintBody(): { text: string; html: string } {
     'If you did not request this, you can ignore this message.',
   ].join('\n');
 
-  const html = `
-    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827; max-width: 560px;">
+  const html = buildEmailHtml(`
       <h2 style="margin: 0 0 12px; font-size: 20px;">Sign in with Google</h2>
       <p style="margin: 0 0 16px;">
         This email is linked to Google sign-in. There is no password reset link for this account.
@@ -149,8 +192,7 @@ function buildGoogleOnlySignInHintBody(): { text: string; html: string } {
       <p style="margin: 0; font-size: 12px; color: #6b7280;">
         If you did not request this, you can ignore this email.
       </p>
-    </div>
-  `;
+  `);
 
   return { text, html };
 }

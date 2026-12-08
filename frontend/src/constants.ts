@@ -630,6 +630,11 @@ export const FMP_STOCK_LOGO_URL_TEMPLATE =
 export type Theme = (typeof THEME_OPTIONS)[number];
 /** Used only when OS preference cannot be read. */
 export const DEFAULT_THEME: Theme = 'dark';
+/** Tab icon. Light theme uses the black stem; dark theme uses the white stem. */
+export const BRAND_FAVICON_PATH_BY_THEME: Record<Theme, string> = {
+  light: '/favicon.svg',
+  dark: '/favicon-dark.svg',
+};
 
 export const AI_NEWS_BRIEFING_SESSION_STORAGE_KEY = 'krepton_ai_news_briefing_v2';
 export const AI_NEWS_BRIEFING_SP500_TICKER = 'SPY';

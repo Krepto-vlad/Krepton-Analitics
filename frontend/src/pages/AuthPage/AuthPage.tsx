@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Eye,
   EyeOff,
-  TrendingUp,
   Shield,
   ArrowLeft,
   Lock,
@@ -23,6 +22,7 @@ import { PAGE_SEO_METADATA } from '../../constants/seo';
 import { Button, ErrorBanner } from '../../components/ui';
 import { Input } from '../../components/ui';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
+import { BrandLogo } from '../../components/brand/BrandLogo/BrandLogo';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
 import { useAppSelector } from '../../hooks/useAppSelector';
 import { useTheme } from '../../hooks/useTheme';
@@ -159,7 +159,7 @@ export function AuthPage({ initialMode = 'login' }: AuthPageProps) {
       <div className={styles.content}>
         <div className={styles.logoMark}>
           <div className={styles.logoIcon}>
-            <TrendingUp size={16} />
+            <BrandLogo />
           </div>
           <span className={styles.logoText}>
             Krepton <span>Analytics</span>
