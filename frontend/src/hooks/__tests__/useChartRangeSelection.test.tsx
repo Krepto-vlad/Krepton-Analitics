@@ -63,6 +63,13 @@ describe('useChartRangeSelection', () => {
       'aria-label',
       'Up 5.00% from Dec 12, 2024 to Jan 18, 2025'
     );
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('+5.00%')).not.toBeInTheDocument();
   });
 
   it('measures the same span from two fingers', () => {

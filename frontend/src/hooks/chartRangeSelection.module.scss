@@ -1,5 +1,10 @@
 @use '../styles/variables' as *;
 
+.band[hidden],
+.label[hidden] {
+  display: none !important;
+}
+
 .band {
   --range-accent: #{$color-primary};
   position: absolute;
