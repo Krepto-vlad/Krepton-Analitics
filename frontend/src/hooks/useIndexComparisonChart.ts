@@ -97,12 +97,24 @@ export function useIndexComparisonChart(
     setIsChartReady(true);
 
     const resizeObserver = new ResizeObserver(() => {
-      if (containerRef.current && chartRef.current) {
-        chartRef.current.applyOptions({
-          width: containerRef.current.clientWidth,
-          height: containerRef.current.clientHeight || INDEX_COMPARISON_CHART_HEIGHT_PX,
-        });
+      const container = containerRef.current;
+      const chartInstance = chartRef.current;
+      if (!container || !chartInstance) {
+        return;
       }
+
+      const width = container.clientWidth;
+      if (width <= 0) {
+        return;
+      }
+
+      chartInstance.applyOptions({
+        width,
+        height: container.clientHeight || INDEX_COMPARISON_CHART_HEIGHT_PX,
+      });
+      // Keep the whole selected period in view. A narrower width otherwise
+      // keeps the old bar spacing and shows only a slice of the line.
+      chartInstance.timeScale().fitContent();
     });
     resizeObserver.observe(containerRef.current);
 
