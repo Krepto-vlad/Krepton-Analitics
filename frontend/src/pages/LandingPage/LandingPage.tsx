@@ -19,6 +19,7 @@ import { LANDING_STRUCTURED_DATA, PAGE_SEO_METADATA } from '../../constants/seo'
 import { fetchTickerTape } from '../../api/stockApi';
 import type { StockQuote } from '../../types/stock.types';
 import { Navbar, Footer } from '../../components/layout';
+import { BrandLogo } from '../../components/brand/BrandLogo/BrandLogo';
 import { joinClassNames } from '../../utils/classNames';
 import { toCssCustomProperties } from '../../utils/cssCustomProperties';
 import { usePageSeo } from '../../hooks/usePageSeo';
@@ -206,7 +207,12 @@ function DashboardPreview() {
           <div className={`${styles.previewDot} ${styles.previewDotAmber}`} />
           <div className={`${styles.previewDot} ${styles.previewDotGreen}`} />
         </div>
-        <span className={styles.previewTitle}>Krepton Analytics</span>
+        <span className={styles.previewTitle}>
+          <span className={styles.previewMark}>
+            <BrandLogo />
+          </span>
+          Krepton Analytics
+        </span>
         <div className={styles.previewLive}>
           <span className={styles.previewLiveDot} />
           LIVE

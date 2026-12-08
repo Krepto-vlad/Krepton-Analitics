@@ -38,9 +38,16 @@ describe('theme', () => {
       .mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia;
     expect(getSystemTheme()).toBe('light');
 
+    const favicon = document.createElement('link');
+    favicon.rel = 'icon';
+    favicon.href = '/favicon.svg';
+    document.head.appendChild(favicon);
+
     applyThemeToDocument('dark');
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(document.documentElement.style.colorScheme).toBe('dark');
+    expect(favicon.getAttribute('href')).toBe('/favicon-dark.svg');
+    favicon.remove();
   });
 
   it('returns the default theme when matchMedia is unavailable', () => {

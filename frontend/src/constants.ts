@@ -212,6 +212,22 @@ export const CHART_COLORS = {
 export const CHART_TRADE_MARKER_SIZE = 1.25;
 export const CHART_TRADE_TOOLTIP_OFFSET_PX = 12;
 export const CHART_TRADE_TOOLTIP_MIN_TOP_PX = 8;
+/** Leaves the date axis uncovered by a measured range. */
+export const CHART_RANGE_TIME_AXIS_INSET_PX = 26;
+/** Places the percent chip in the upper half of the plot, clear of the date axis. */
+export const CHART_RANGE_LABEL_TOP_PERCENT = 42;
+export const CHART_RANGE_LABEL_EDGE_PX = 8;
+export const CHART_RANGE_MIN_BAND_PX = 2;
+export const CHART_RANGE_PERCENT_FRACTION_DIGITS = 2;
+/** A starting price this close to zero has no meaningful percent change. */
+export const CHART_RANGE_ZERO_BASE = 0.005;
+export const CHART_RANGE_FINGER_COUNT = 2;
+export const CHART_RANGE_MISSING_LABEL = '—';
+export const CHART_RANGE_UP_WORD = 'Up';
+export const CHART_RANGE_DOWN_WORD = 'Down';
+export const CHART_RANGE_UNCHANGED_WORD = 'Unchanged';
+export const CHART_RANGE_FROM_WORD = 'from';
+export const CHART_RANGE_TO_WORD = 'to';
 
 export const DEFAULT_TICKER = 'AAPL';
 export const DEFAULT_PERIOD = '1y';
@@ -546,6 +562,49 @@ export const DASHBOARD_MARKET_INDICES = [
   { ticker: '^DJI', label: 'Dow Jones' },
   { ticker: '^RUT', label: 'Russell 2000' },
 ] as const;
+export const UNMATCHED_SALE_MARK = '?';
+export const UNMATCHED_SALE_TOOLTIP =
+  'No purchase of this ticker is recorded before this sale. It stays in the history and is left out of the index comparison.';
+export const INDEX_COMPARISON_TITLE = 'Same money, same days';
+export const INDEX_COMPARISON_PORTFOLIO_LABEL = 'Your stocks';
+export const INDEX_COMPARISON_SINCE_LABEL = 'Since';
+export const INDEX_COMPARISON_STOCKS_INVESTED_LABEL = 'Invested in your stocks';
+export const INDEX_COMPARISON_INDEX_INVESTED_PREFIX = 'Invested in the';
+export const INDEX_COMPARISON_VALUE_TODAY_LABEL = 'Value today';
+export const INDEX_COMPARISON_MONEY_CHANGE_LABEL = 'Change';
+export const INDEX_COMPARISON_STOCKS_RETURN_LABEL = 'Your stocks return';
+export const INDEX_COMPARISON_RETURN_WORD = 'return';
+export const INDEX_COMPARISON_RETURN_DIFFERENCE_LABEL = 'Difference';
+export const INDEX_COMPARISON_PERCENT_POINT_SUFFIX = 'pp';
+export const INDEX_COMPARISON_MISSING_CELL = '—';
+/** Invested cash this small has no meaningful return. */
+export const INDEX_COMPARISON_ZERO_INVESTED = 0.005;
+export const INDEX_COMPARISON_EMPTY_MESSAGE =
+  'Add a stock purchase with a date to compare your stocks with this index.';
+export const INDEX_COMPARISON_WAITING_MESSAGE =
+  'Not enough market sessions yet to draw this comparison.';
+export const INDEX_COMPARISON_LOADING_MESSAGE = 'Loading comparison.';
+export const INDEX_COMPARISON_UNAVAILABLE_MESSAGE =
+  'Index comparison is unavailable right now. Please try again.';
+export const INDEX_COMPARISON_NOTE =
+  'Both lines use stock trades only and start on your first stock purchase. A later buy uses new money, or cash from an earlier stock sale. ETFs, funds, crypto, and futures stay out. Not financial advice.';
+export const INDEX_COMPARISON_CHART_HEIGHT_PX = 280;
+export const INDEX_COMPARISON_PERCENT_FRACTION_DIGITS = 2;
+export const INDEX_COMPARISON_ISO_DATE_LENGTH = 10;
+export const INDEX_COMPARISON_ALL_PERIOD = 'all';
+export const INDEX_COMPARISON_ALL_PERIOD_LABEL = 'All';
+/** Same windows as the price chart, counted back from today. */
+export const INDEX_COMPARISON_PERIOD_LENGTH_DAYS = {
+  '7d': 7,
+  '1mo': 30,
+  '3mo': 90,
+  '6mo': 180,
+  '1y': 365,
+  '2y': 730,
+  '5y': 1825,
+} as const satisfies Record<StockChartPeriod, number>;
+export const INDEX_COMPARISON_PORTFOLIO_COLOR_FALLBACK = '#f59e0b';
+export const INDEX_COMPARISON_INDEX_COLOR_FALLBACK = '#818cf8';
 export const DASHBOARD_INDEX_HISTORY_PERIOD = '1mo';
 export const DASHBOARD_INDEX_HISTORY_INTERVAL = '1d';
 export const DASHBOARD_INDEX_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
@@ -630,6 +689,11 @@ export const FMP_STOCK_LOGO_URL_TEMPLATE =
 export type Theme = (typeof THEME_OPTIONS)[number];
 /** Used only when OS preference cannot be read. */
 export const DEFAULT_THEME: Theme = 'dark';
+/** Tab icon. Light theme uses the black stem; dark theme uses the white stem. */
+export const BRAND_FAVICON_PATH_BY_THEME: Record<Theme, string> = {
+  light: '/favicon.svg',
+  dark: '/favicon-dark.svg',
+};
 
 export const AI_NEWS_BRIEFING_SESSION_STORAGE_KEY = 'krepton_ai_news_briefing_v2';
 export const AI_NEWS_BRIEFING_SP500_TICKER = 'SPY';

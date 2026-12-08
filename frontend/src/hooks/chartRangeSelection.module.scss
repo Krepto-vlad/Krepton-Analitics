@@ -1,0 +1,93 @@
+@use '../styles/variables' as *;
+
+.band[hidden],
+.label[hidden] {
+  display: none !important;
+}
+
+.band {
+  --range-accent: #{$color-primary};
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  border-radius: $radius-lg;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--range-accent) 16%, transparent) 16%,
+    color-mix(in srgb, var(--range-accent) 26%, transparent) 50%,
+    color-mix(in srgb, var(--range-accent) 16%, transparent) 84%,
+    transparent
+  );
+  pointer-events: none;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: 8%;
+    bottom: 8%;
+    width: 2px;
+    border-radius: $radius-full;
+    background: var(--range-accent);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--range-accent) 70%, transparent);
+  }
+
+  &::before {
+    left: 0;
+  }
+
+  &::after {
+    right: 0;
+  }
+
+  &[data-tone='positive'] {
+    --range-accent: #{$color-success};
+  }
+
+  &[data-tone='negative'] {
+    --range-accent: #{$color-danger};
+  }
+}
+
+.label {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  max-width: calc(100% - #{$space-4});
+  padding: $space-2 $space-3;
+  border: 1px solid color-mix(in srgb, var(--color-foreground) 14%, transparent);
+  border-radius: $radius-full;
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(14px);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.row {
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.name {
+  margin-right: $space-2;
+  color: $color-foreground-muted;
+  font-weight: $font-weight-semibold;
+}
+
+.positive {
+  color: $color-success;
+}
+
+.negative {
+  color: $color-danger;
+}
+
+.flat {
+  color: $color-foreground-muted;
+}

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import { TrendingUp } from 'lucide-react';
 import { LEGAL_CONTACT_EMAIL, LEGAL_COPYRIGHT_YEAR, ROUTES } from '../../../constants';
+import { BrandLogo } from '../../brand/BrandLogo/BrandLogo';
 import styles from './Footer.module.scss';
 
 export function Footer() {
@@ -10,7 +10,7 @@ export function Footer() {
         <div className={styles.topRow}>
           <div className={styles.footerBrand}>
             <div className={styles.footerBrandIcon}>
-              <TrendingUp size={10} />
+              <BrandLogo />
             </div>
             Krepton Analytics
           </div>

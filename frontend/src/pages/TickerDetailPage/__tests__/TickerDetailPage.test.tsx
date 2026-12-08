@@ -1,9 +1,12 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import {
   DEFAULT_INTERVAL,
   ERROR_MESSAGES,
+  INDEX_COMPARISON_ALL_PERIOD_LABEL,
+  INDEX_COMPARISON_EMPTY_MESSAGE,
+  INDEX_COMPARISON_NOTE,
   LOADING_MESSAGES,
   ROUTES,
   STOCK_MARKET_SESSION_LABELS,
@@ -12,7 +15,7 @@ import {
 } from '../../../constants';
 import { renderWithProviders } from '../../../__tests__/renderWithProviders';
 import { fetchLiveFxRates } from '../../../api/fxApi';
-import { fetchTickerTransactions } from '../../../api/portfolioApi';
+import { fetchIndexComparison, fetchTickerTransactions } from '../../../api/portfolioApi';
 import {
   fetchStockFundamentals,
   fetchStockHistory,
@@ -38,7 +41,36 @@ jest.mock('../../../api/fxApi', () => ({
 jest.mock('../../../api/portfolioApi', () => ({
   fetchTickerTransactions: jest.fn(),
   fetchPortfolioPositions: jest.fn(),
+  fetchIndexComparison: jest.fn(),
 }));
+
+jest.mock(
+  'lightweight-charts',
+  () => ({
+    ColorType: { Solid: 'solid' },
+    LineSeries: 'LineSeries',
+    createChart: jest.fn(() => ({
+      addSeries: jest.fn(() => ({
+        setData: jest.fn(),
+        applyOptions: jest.fn(),
+      })),
+      applyOptions: jest.fn(),
+      timeScale: () => ({
+        fitContent: jest.fn(),
+        subscribeVisibleLogicalRangeChange: jest.fn(),
+        unsubscribeVisibleLogicalRangeChange: jest.fn(),
+        timeToCoordinate: jest.fn(() => null),
+        coordinateToTime: jest.fn(() => null),
+      }),
+      subscribeClick: jest.fn(),
+      unsubscribeClick: jest.fn(),
+      subscribeCrosshairMove: jest.fn(),
+      unsubscribeCrosshairMove: jest.fn(),
+      remove: jest.fn(),
+    })),
+  }),
+  { virtual: true }
+);
 
 jest.mock('../../../api/stockApi', () => ({
   fetchStockQuote: jest.fn(),
@@ -186,6 +218,22 @@ describe('TickerDetailPage', () => {
     });
     jest.mocked(fetchStockNews).mockResolvedValue([]);
     jest.mocked(fetchTickerTransactions).mockResolvedValue([]);
+    jest.mocked(fetchIndexComparison).mockResolvedValue({
+      indexTicker: '^GSPC',
+      displayCurrency: 'USD',
+      firstPurchaseDate: null,
+      points: [],
+      portfolioValue: null,
+      indexValue: null,
+      invested: null,
+      difference: null,
+      differencePercent: null,
+    });
+    globalThis.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
     jest.mocked(fetchLiveFxRates).mockResolvedValue({ USD: 1, EUR: 1 });
     jest.mocked(fetchWatchlistItems).mockResolvedValue([]);
     jest.mocked(fetchStockQuotesBatch).mockResolvedValue([appleQuote]);
@@ -327,6 +375,51 @@ describe('TickerDetailPage', () => {
 
     expect(
       await screen.findByText('Fundamentals are unavailable for this ticker.')
+    ).toBeInTheDocument();
+  });
+
+  it('compares a dashboard index with the portfolio from the first purchase', async () => {
+    renderTickerPage('^GSPC');
+
+    expect(await screen.findByText(INDEX_COMPARISON_EMPTY_MESSAGE)).toBeInTheDocument();
+    expect(fetchIndexComparison).toHaveBeenCalledWith('^GSPC', 'USD');
+    expect(screen.queryByText('Invested in your stocks')).not.toBeInTheDocument();
+  });
+
+  it('shows the two comparison lines and the difference under a dashboard index', async () => {
+    jest.mocked(fetchIndexComparison).mockResolvedValue({
+      indexTicker: '^GSPC',
+      displayCurrency: 'USD',
+      firstPurchaseDate: '2024-05-09',
+      points: [
+        { time: '2024-05-09', portfolioValue: 100, indexValue: 100 },
+        { time: '2024-05-10', portfolioValue: 110, indexValue: 102 },
+      ],
+      portfolioValue: 110,
+      indexValue: 102,
+      invested: 100,
+      difference: 8,
+      differencePercent: 7.84,
+    });
+    renderTickerPage('^GSPC');
+
+    const comparison = await screen.findByRole('region', { name: 'Same money, same days' });
+    expect(within(comparison).getByText('May 9, 2024')).toBeInTheDocument();
+    expect(within(comparison).getByText('Invested in your stocks')).toBeInTheDocument();
+    expect(within(comparison).getByText('Invested in the S&P 500')).toBeInTheDocument();
+    expect(within(comparison).getByText('$110.00')).toBeInTheDocument();
+    expect(within(comparison).getByText('$102.00')).toBeInTheDocument();
+    expect(within(comparison).getByText('+$10.00')).toBeInTheDocument();
+    expect(within(comparison).getByText('+$2.00')).toBeInTheDocument();
+    expect(within(comparison).getByText('Your stocks return')).toBeInTheDocument();
+    expect(within(comparison).getByText('S&P 500 return')).toBeInTheDocument();
+    expect(within(comparison).getByText('+10.00%')).toBeInTheDocument();
+    expect(within(comparison).getByText('+2.00%')).toBeInTheDocument();
+    expect(within(comparison).getByText('+8.00 pp')).toBeInTheDocument();
+    expect(within(comparison).getByText(INDEX_COMPARISON_NOTE)).toBeInTheDocument();
+    expect(within(comparison).getByRole('button', { name: '1W' })).toBeInTheDocument();
+    expect(
+      within(comparison).getByRole('button', { name: INDEX_COMPARISON_ALL_PERIOD_LABEL })
     ).toBeInTheDocument();
   });
 

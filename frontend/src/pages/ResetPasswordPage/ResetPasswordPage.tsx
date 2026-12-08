@@ -4,6 +4,7 @@ import { Check, KeyRound, Loader2 } from 'lucide-react';
 import { ERROR_MESSAGES, ROUTES } from '../../constants';
 import { PAGE_SEO_METADATA } from '../../constants/seo';
 import { Button, ErrorBanner, Input } from '../../components/ui';
+import { BrandLogo } from '../../components/brand/BrandLogo/BrandLogo';
 import { apiResetPassword } from '../../api/authApi';
 import { getRejectedMessage } from '../../utils/apiError';
 import {
@@ -59,6 +60,9 @@ export function ResetPasswordPage() {
   return (
     <main className={styles.page}>
       <div className={styles.card}>
+        <Link to={ROUTES.HOME} className={styles.brandLink} aria-label="Krepton Analytics home">
+          <BrandLogo />
+        </Link>
         <KeyRound size={28} className={styles.icon} />
         <h1 className={styles.title}>Reset password</h1>
 

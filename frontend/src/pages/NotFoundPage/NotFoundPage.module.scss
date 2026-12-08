@@ -21,6 +21,13 @@ $smiley-size: clamp(4.25rem, 13vw, 7rem);
   max-width: $content-max-width;
 }
 
+.brandLink {
+  display: block;
+  width: $brand-mark-size-auth;
+  height: $brand-mark-size-auth;
+  margin-bottom: $space-6;
+}
+
 .code {
   display: flex;
   align-items: center;

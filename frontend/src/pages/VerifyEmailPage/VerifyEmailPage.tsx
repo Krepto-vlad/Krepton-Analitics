@@ -4,6 +4,7 @@ import { Loader2, MailCheck } from 'lucide-react';
 import { ROUTES } from '../../constants';
 import { PAGE_SEO_METADATA } from '../../constants/seo';
 import { ErrorBanner } from '../../components/ui';
+import { BrandLogo } from '../../components/brand/BrandLogo/BrandLogo';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
 import { useAppSelector } from '../../hooks/useAppSelector';
 import { usePageSeo } from '../../hooks/usePageSeo';
@@ -37,6 +38,9 @@ export function VerifyEmailPage() {
   return (
     <main className={styles.page}>
       <div className={styles.card}>
+        <Link to={ROUTES.HOME} className={styles.brandLink} aria-label="Krepton Analytics home">
+          <BrandLogo />
+        </Link>
         <MailCheck size={28} className={styles.icon} />
         <h1 className={styles.title}>Email verification</h1>
 

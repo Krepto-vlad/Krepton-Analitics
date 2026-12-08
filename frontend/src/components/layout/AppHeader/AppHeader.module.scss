@@ -73,6 +73,17 @@
   }
 }
 
+.brandLink {
+  display: none;
+  width: $brand-mark-size;
+  height: $brand-mark-size;
+  flex-shrink: 0;
+
+  @include mobile {
+    display: block;
+  }
+}
+
 .pageTitle {
   font-size: $font-size-md;
   font-weight: $font-weight-semibold;

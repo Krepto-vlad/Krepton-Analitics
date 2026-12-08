@@ -9,3 +9,6 @@ fs.writeFileSync(
   path.join(distDirectory, 'package.json'),
   `${JSON.stringify({ type: 'module' }, null, 2)}\n`
 );
+
+const emailAssetsSource = path.join(__dirname, '..', 'src', 'assets');
+fs.cpSync(emailAssetsSource, path.join(distDirectory, 'assets'), { recursive: true });

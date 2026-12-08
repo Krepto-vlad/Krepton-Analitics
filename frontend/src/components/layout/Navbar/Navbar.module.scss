@@ -30,14 +30,9 @@
 }
 
 .logoIcon {
-  width: 28px;
-  height: 28px;
-  border-radius: $radius-md;
-  background: $color-primary;
-  color: $color-on-primary;
+  width: $brand-mark-size;
+  height: $brand-mark-size;
   display: flex;
-  align-items: center;
-  justify-content: center;
   flex-shrink: 0;
 }
 

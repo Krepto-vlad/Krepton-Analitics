@@ -1,4 +1,5 @@
 import {
+  INDEX_COMPARISON_INCLUDED_QUOTE_TYPE,
   OUTSIDE_PORTFOLIO_ANALYSIS_PAIR_SUFFIXES,
   OUTSIDE_PORTFOLIO_ANALYSIS_QUOTE_TYPES,
 } from '../constants.js';
@@ -61,4 +62,26 @@ export async function findTickersOutsideAnalysis(tickers: readonly string[]): Pr
   }
 
   return outsideTickers;
+}
+
+/** Tickers Yahoo classifies as common stock. Used by the index comparison only. */
+export async function findEquityTickers(tickers: readonly string[]): Promise<Set<string>> {
+  const uniqueTickers = [...new Set(tickers.map((ticker) => ticker.trim().toUpperCase()))].filter(
+    Boolean
+  );
+  if (uniqueTickers.length === 0) {
+    return new Set();
+  }
+
+  const quotes = await getCachedStockQuotes(uniqueTickers);
+  const equityTickers = new Set<string>();
+
+  for (const quote of quotes) {
+    const quoteType = quote.quoteType?.trim().toUpperCase() ?? '';
+    if (quoteType === INDEX_COMPARISON_INCLUDED_QUOTE_TYPE) {
+      equityTickers.add(quote.ticker.toUpperCase());
+    }
+  }
+
+  return equityTickers;
 }

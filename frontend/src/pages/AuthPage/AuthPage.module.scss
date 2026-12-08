@@ -95,14 +95,10 @@
 }
 
 .logoIcon {
-  width: 32px;
-  height: 32px;
-  border-radius: $radius-lg;
-  background: $color-primary;
+  width: $brand-mark-size-auth;
+  height: $brand-mark-size-auth;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  color: $color-on-primary;
+  flex-shrink: 0;
 }
 
 .logoText {

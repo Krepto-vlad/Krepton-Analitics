@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { TrendingUp, Menu, X, Sun, Moon } from 'lucide-react';
+import { Menu, X, Sun, Moon } from 'lucide-react';
+import { BrandLogo } from '../../brand/BrandLogo/BrandLogo';
 import { LANDING_SCROLL_TO_FEATURES_STATE, ROUTES } from '../../../constants';
 import { useAppSelector } from '../../../hooks/useAppSelector';
 import { useTheme } from '../../../hooks/useTheme';
@@ -35,7 +36,7 @@ export function Navbar({ activeRoute }: NavbarProps) {
       <nav className={styles.navbar}>
         <Link to={homeRoute} state={null} className={styles.logo}>
           <div className={styles.logoIcon}>
-            <TrendingUp size={14} />
+            <BrandLogo />
           </div>
           <span className={styles.logoText}>
             Krepton <span>Analytics</span>

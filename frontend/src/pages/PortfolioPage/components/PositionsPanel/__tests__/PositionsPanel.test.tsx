@@ -6,6 +6,7 @@ import {
   HOLDINGS_PAGE_SIZE,
   LOADING_MESSAGES,
   TRANSACTIONS_PAGE_SIZE,
+  UNMATCHED_SALE_TOOLTIP,
   buildTickerDetailPath,
 } from '../../../../../constants';
 import { renderWithProviders } from '../../../../../__tests__/renderWithProviders';
@@ -386,6 +387,25 @@ describe('PositionsPanel', () => {
     );
     expect(screen.getAllByText('BUY').length).toBeGreaterThan(0);
     expect(screen.getByText('SELL')).toBeInTheDocument();
+    expect(screen.queryByText('?')).not.toBeInTheDocument();
+  });
+
+  it('marks a sale that has no recorded purchase', () => {
+    renderPanel({
+      isLoading: false,
+      error: null,
+      summaryPositions: [microsoftPosition],
+      positions: [microsoftPosition],
+      investmentSummary: { totalInvested: 0, totalWithdrawn: 400 },
+      equityHistory: [],
+      transactions: [{ ...sellTransaction, lacksPurchase: true }],
+      isLoadingTransactions: false,
+      positionsHasMore: false,
+      transactionsHasMore: false,
+    });
+
+    expect(screen.getByText('SELL')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: UNMATCHED_SALE_TOOLTIP })).toBeInTheDocument();
   });
 
   it('renders a full-ring allocation chart for a single sector', () => {

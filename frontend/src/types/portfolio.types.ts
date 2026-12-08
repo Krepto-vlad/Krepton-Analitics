@@ -57,6 +57,8 @@ export interface PortfolioTransaction {
   currency: string;
   transactionDate: string | null;
   transactionType: 'BUY' | 'SELL';
+  /** True when this sale is not covered by an earlier purchase of the same ticker. */
+  lacksPurchase?: boolean;
   createdAt: string;
   displayCurrency?: 'USD' | 'EUR';
   displayPricePerShare?: number;

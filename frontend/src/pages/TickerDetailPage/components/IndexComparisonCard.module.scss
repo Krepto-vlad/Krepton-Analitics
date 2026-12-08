@@ -1,0 +1,181 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+.card {
+  @include card($space-5);
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+}
+
+.titleBlock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-3;
+}
+
+.periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+
+.periodButton {
+  padding: $space-1 $space-3;
+  border: 1px solid $color-border;
+  border-radius: $radius-full;
+  background: transparent;
+  color: $color-foreground-muted;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  cursor: pointer;
+
+  &:hover {
+    color: $color-foreground;
+    border-color: $color-foreground-muted;
+  }
+}
+
+.activePeriod {
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  border-color: transparent;
+  color: $color-primary;
+}
+
+.title {
+  margin: 0;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $color-foreground;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-3;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  color: $color-foreground-muted;
+}
+
+.legendPortfolio,
+.legendIndex {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+
+  &::before {
+    content: '';
+    width: $space-4;
+    height: 2px;
+    border-radius: $radius-full;
+  }
+}
+
+.legendPortfolio::before {
+  background: $color-warning;
+}
+
+.legendIndex::before {
+  background: $color-indigo;
+}
+
+.chart {
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.status {
+  margin: 0;
+  font-size: $font-size-sm;
+  color: $color-foreground-muted;
+}
+
+.since {
+  margin: 0 0 $space-4;
+  font-size: $font-size-xs;
+  color: $color-foreground-muted;
+  font-weight: $font-weight-semibold;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  padding: $space-4;
+  border-radius: $radius-lg;
+  background: color-mix(in srgb, var(--color-foreground) 4%, transparent);
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+
+  td {
+    width: 33.33%;
+    padding: $space-3 $space-4 $space-3 0;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  td:first-child {
+    padding-left: $space-4;
+  }
+
+  tr + tr td {
+    padding-top: $space-4;
+  }
+}
+
+.stocks td:first-child {
+  box-shadow: inset 3px 0 0 $color-warning;
+}
+
+.index td:first-child {
+  box-shadow: inset 3px 0 0 $color-indigo;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  min-width: 0;
+}
+
+.cellLabel {
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  color: $color-foreground-muted;
+  letter-spacing: 0.02em;
+  white-space: normal;
+}
+
+.cellValue {
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  color: $color-foreground;
+  white-space: nowrap;
+
+  &.positive {
+    color: $color-success;
+  }
+
+  &.negative {
+    color: $color-danger;
+  }
+}
+
+.note {
+  margin: 0;
+  font-size: $font-size-xs;
+  color: $color-foreground-subtle;
+}

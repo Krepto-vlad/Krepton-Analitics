@@ -33,6 +33,7 @@ import {
   PORTFOLIO_EXPORT_XLSX_CONTENT_TYPE,
   type PortfolioExportFormat,
 } from '../constants.js';
+import { getIndexComparison } from '../services/indexComparisonService.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 function parsePortfolioExportFormat(rawFormat: unknown): PortfolioExportFormat {
@@ -90,6 +91,16 @@ export async function getEquityHistory(req: Request, res: Response): Promise<voi
   const { displayCurrency } = req.query;
   const equityHistory = await getPortfolioEquityHistory(requireUserId(req), displayCurrency);
   res.json({ success: true, data: equityHistory });
+}
+
+export async function getIndexComparisonHandler(req: Request, res: Response): Promise<void> {
+  const { ticker } = req.params as { ticker: string };
+  const comparison = await getIndexComparison(
+    requireUserId(req),
+    ticker,
+    req.query.displayCurrency
+  );
+  res.json({ success: true, data: comparison });
 }
 
 export async function getInvestmentSummaryHandler(req: Request, res: Response): Promise<void> {

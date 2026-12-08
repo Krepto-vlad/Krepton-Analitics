@@ -5,6 +5,7 @@ import {
   getPositions,
   getTransactions,
   getEquityHistory,
+  getIndexComparisonHandler,
   getInvestmentSummaryHandler,
   getPortfolioNewsHandler,
   getNewsSummaryQuotaHandler,
@@ -124,6 +125,7 @@ router.use(portfolioReadLimiter);
 router.get('/', asyncHandler(getPositions));
 router.get('/transactions', asyncHandler(getTransactions));
 router.get('/equity-history', asyncHandler(getEquityHistory));
+router.get('/index-comparison/:ticker', asyncHandler(getIndexComparisonHandler));
 router.get('/investment-summary', asyncHandler(getInvestmentSummaryHandler));
 router.get('/news', asyncHandler(getPortfolioNewsHandler));
 router.get('/news/summary/quota', asyncHandler(getNewsSummaryQuotaHandler));
