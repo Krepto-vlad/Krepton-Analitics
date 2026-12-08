@@ -55,6 +55,7 @@ import {
   fetchInvestmentSummary,
   fetchNewsSummaryQuota,
   fetchPortfolioDividends,
+  fetchIndexComparison,
   fetchPortfolioEquityHistory,
   fetchPortfolioNews,
   fetchPortfolioPositions,
@@ -249,6 +250,7 @@ describe('API clients', () => {
     await fetchTickerTransactions('AAPL');
     await fetchInvestmentSummary('USD');
     await fetchPortfolioEquityHistory();
+    await fetchIndexComparison('^GSPC', 'USD');
     await fetchPortfolioNews();
     await fetchNewsSummaryQuota();
     await fetchPortfolioDividends('USD');

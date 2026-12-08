@@ -82,6 +82,8 @@ export interface PortfolioTransaction {
   currency: string;
   transactionDate: string | null;
   transactionType: 'BUY' | 'SELL';
+  /** True when this sale is not covered by an earlier purchase of the same ticker. */
+  lacksPurchase?: boolean;
   createdAt: string;
   displayCurrency?: 'USD' | 'EUR';
   displayPricePerShare?: number;
@@ -111,6 +113,25 @@ export interface EquityHistoryPoint {
   value: number;
   displayCurrency?: 'USD' | 'EUR';
   displayValue?: number;
+}
+
+export interface IndexComparisonPoint {
+  time: string;
+  portfolioValue: number;
+  indexValue: number;
+}
+
+export interface IndexComparison {
+  indexTicker: string;
+  displayCurrency: 'USD' | 'EUR';
+  firstPurchaseDate: string | null;
+  points: IndexComparisonPoint[];
+  portfolioValue: number | null;
+  indexValue: number | null;
+  /** New money put into stocks. The index row uses the same amount. */
+  invested: number | null;
+  difference: number | null;
+  differencePercent: number | null;
 }
 
 // ─── Client ───────────────────────────────────────────────────────────────────
@@ -206,6 +227,18 @@ export async function fetchPortfolioEquityHistory(
   const { data } = await portfolioApiClient.get<
     ApiSuccessResponse<EquityHistoryPoint[]> | ApiErrorResponse
   >('/equity-history', { params: withDisplayCurrency(displayCurrency) });
+  return assertSuccess(data);
+}
+
+export async function fetchIndexComparison(
+  ticker: string,
+  displayCurrency?: Currency
+): Promise<IndexComparison> {
+  const { data } = await portfolioApiClient.get<
+    ApiSuccessResponse<IndexComparison> | ApiErrorResponse
+  >(`/index-comparison/${encodeURIComponent(ticker)}`, {
+    params: withDisplayCurrency(displayCurrency),
+  });
   return assertSuccess(data);
 }
 

@@ -621,6 +621,22 @@
   color: $color-danger;
 }
 
+.unmatchedMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: $space-2;
+  width: $space-4;
+  height: $space-4;
+  border: 1px solid $color-danger;
+  border-radius: $radius-full;
+  color: $color-danger;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+  line-height: 1;
+  cursor: help;
+}
+
 .historyTd {
   padding: $space-3 $space-4;
   font-size: $font-size-sm;

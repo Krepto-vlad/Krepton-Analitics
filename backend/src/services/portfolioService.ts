@@ -69,6 +69,7 @@ import {
 import { getFxRateFromLookup, preloadFxRates } from './fxRateService.js';
 import { getTodayIsoDate, parseDisplayCurrency } from '../utils/displayCurrency.js';
 import { findTickersOutsideAnalysis } from './portfolioAnalysisScope.js';
+import { findUnmatchedSaleIds, readSaleCandidate } from './unmatchedSales.js';
 import {
   COMPANY_NAME_MAX_LENGTH,
   MAX_SHARES,
@@ -465,12 +466,22 @@ export async function getUserTransactionsPaginated(
   const ownerToken = computePortfolioOwnerToken(userId);
   const portfolioId = await findOrCreatePortfolioAccount(ownerToken);
 
-  const [rows, total] = await Promise.all([
+  const [rows, total, ledgerRows] = await Promise.all([
     getTransactionsByPortfolioIdPaginated(portfolioId, limit, offset),
     countTransactionsByPortfolioId(portfolioId),
+    getAllTransactionsForDedup(portfolioId),
   ]);
+  const unmatchedSaleIds = findUnmatchedSaleIds(
+    ledgerRows.flatMap((row) => {
+      const candidate = readSaleCandidate(row);
+      return candidate ? [candidate] : [];
+    })
+  );
 
-  const mappedItems = rows.map(mapTransactionRowToResponse);
+  const mappedItems = rows.map((row) => ({
+    ...mapTransactionRowToResponse(row),
+    lacksPurchase: unmatchedSaleIds.has(row.id),
+  }));
   const lookup = await buildDisplayLookupForTransactions(rows, displayCurrency);
   const items = await Promise.all(
     mappedItems.map((item, index) =>

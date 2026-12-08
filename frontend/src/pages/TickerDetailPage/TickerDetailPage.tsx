@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Moon, Star, Sun } from 'lucide-react';
 import {
+  DASHBOARD_MARKET_INDICES,
   DEFAULT_INTERVAL,
   DEFAULT_PERIOD,
   ERROR_MESSAGES,
@@ -69,6 +70,7 @@ import {
   getCompareMetricSecondaryValue,
 } from '../ScreenerPage/utils/compareMatrix';
 import { AssetClassBadges } from './components/AssetClassBadges/AssetClassBadges';
+import { IndexComparisonCard } from './components/IndexComparisonCard';
 import { TickerNewsPanel } from './components/TickerNewsPanel';
 import { TickerPriceChartPanel } from './components/TickerPriceChartPanel';
 import styles from './TickerDetailPage.module.scss';
@@ -129,6 +131,7 @@ export function TickerDetailPage() {
   const ticker = resolveTickerFromRouteParam(rawTicker);
   const isValidTicker = TICKER_FORMAT_PATTERN.test(ticker);
   const isIndexTicker = isMarketIndexTicker(ticker);
+  const isDashboardIndex = DASHBOARD_MARKET_INDICES.some((index) => index.ticker === ticker);
   const sessionTooltipId = useId();
 
   const [selectedPeriod, setSelectedPeriod] = useState<StockPeriodValue>(
@@ -649,6 +652,14 @@ export function TickerDetailPage() {
                   <span className={styles.chartZoomHintTouch}>Swipe to move, pinch to zoom</span>
                 </p>
               </section>
+
+              {isDashboardIndex && (
+                <IndexComparisonCard
+                  key={`${ticker}-${displayCurrency}`}
+                  ticker={ticker}
+                  displayCurrency={displayCurrency}
+                />
+              )}
 
               {holding && (
                 <section className={styles.holdingsCard}>

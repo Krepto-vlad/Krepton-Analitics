@@ -434,6 +434,28 @@ export const GEMINI_MAX_OUTPUT_TOKENS = 8192;
 
 // ─── Stock history / fundamentals (ticker detail) ──────────────────────────────
 export const STOCK_HISTORY_CACHE_TTL_MS = 10 * 60 * 1000;
+/** Extra days so a purchase on the edge of a Yahoo range still has a close. */
+export const STOCK_HISTORY_FETCH_BUFFER_DAYS = 30;
+export const STOCK_HISTORY_RANGE_STEPS = [
+  { maxDays: 30, range: '1mo' },
+  { maxDays: 90, range: '3mo' },
+  { maxDays: 180, range: '6mo' },
+  { maxDays: 365, range: '1y' },
+  { maxDays: 730, range: '2y' },
+  { maxDays: 1825, range: '5y' },
+] as const;
+export const STOCK_HISTORY_RANGE_BEYOND_STEPS = '10y';
+export const INDEX_COMPARISON_PERCENT_FRACTION_DIGITS = 2;
+export const INDEX_COMPARISON_ZERO_VALUE = 0.005;
+/** Dashboard indexes that can be compared with the user's cash flows. */
+export const MARKET_INDEX_BENCHMARK_TICKERS = ['^GSPC', '^IXIC', '^DJI', '^RUT'] as const;
+export const INDEX_COMPARISON_SHARE_EPSILON = 0.000001;
+/** Yahoo quote type for a common stock. ETFs, funds, crypto, and futures stay out of the comparison. */
+export const INDEX_COMPARISON_INCLUDED_QUOTE_TYPE = 'EQUITY';
+export const INDEX_COMPARISON_UNAVAILABLE_MESSAGE =
+  'Index comparison is unavailable right now. Please try again.';
+export const INDEX_COMPARISON_UNSUPPORTED_INDEX_MESSAGE =
+  'Comparison is available for the dashboard market indexes only.';
 export const STOCK_HISTORY_BROWSER_CACHE_TTL_S = 60;
 export const STOCK_FUNDAMENTALS_BROWSER_CACHE_TTL_S = 60;
 export const STOCK_ASSET_CLASS_BROWSER_CACHE_TTL_S = 60;

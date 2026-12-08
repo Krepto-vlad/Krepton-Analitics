@@ -76,6 +76,25 @@ export interface EquityPoint {
   displayValue?: number;
 }
 
+export interface IndexComparisonPoint {
+  time: string;
+  portfolioValue: number;
+  indexValue: number;
+}
+
+export interface IndexComparisonResponse {
+  indexTicker: string;
+  displayCurrency: 'USD' | 'EUR';
+  firstPurchaseDate: string | null;
+  points: IndexComparisonPoint[];
+  portfolioValue: number | null;
+  indexValue: number | null;
+  /** New money put into stocks. The index row uses the same amount. */
+  invested: number | null;
+  difference: number | null;
+  differencePercent: number | null;
+}
+
 // ─── API response shape ───────────────────────────────────────────────────────
 
 export interface PositionResponse {
@@ -106,6 +125,8 @@ export interface TransactionResponse {
   currency: string;
   transactionDate: string | null;
   transactionType: 'BUY' | 'SELL';
+  /** True when this sale is not covered by an earlier purchase of the same ticker. */
+  lacksPurchase?: boolean;
   createdAt: string;
   displayCurrency?: 'USD' | 'EUR';
   displayPricePerShare?: number;

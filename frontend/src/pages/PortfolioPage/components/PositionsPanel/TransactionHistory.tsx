@@ -1,5 +1,9 @@
 import { Button, ContentSkeleton, TickerAvatar } from '../../../../components/ui';
-import { LOADING_MESSAGES } from '../../../../constants';
+import {
+  LOADING_MESSAGES,
+  UNMATCHED_SALE_MARK,
+  UNMATCHED_SALE_TOOLTIP,
+} from '../../../../constants';
 import { formatTransactionDate, formatUsdDecimal } from './positionsPanelFormat';
 import styles from './PositionsPanel.module.scss';
 
@@ -64,6 +68,16 @@ export function TransactionHistory({
                         >
                           {transaction.transactionType}
                         </span>
+                        {transaction.lacksPurchase && (
+                          <span
+                            className={styles.unmatchedMark}
+                            role="img"
+                            aria-label={UNMATCHED_SALE_TOOLTIP}
+                            title={UNMATCHED_SALE_TOOLTIP}
+                          >
+                            {UNMATCHED_SALE_MARK}
+                          </span>
+                        )}
                       </td>
                       <td className={styles.historyTd}>
                         <div className={styles.historyTickerCell}>
