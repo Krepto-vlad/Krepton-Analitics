@@ -88,6 +88,9 @@ export const YAHOO_EXTERNAL_CALLS_BUDGET_PER_MINUTE = 20;
 // Minimum gap between Yahoo batch fetches to avoid burst traffic.
 export const YAHOO_QUOTE_MIN_FETCH_GAP_MS = 3_000;
 
+/** Chart events string that includes split ratios. Yahoo's chart module expects this form. */
+export const YAHOO_CHART_SPLIT_EVENTS = 'div|split';
+
 // Browser HTTP cache for batch quotes GET — deduplicates polls across tabs.
 export const QUOTE_BATCH_BROWSER_CACHE_TTL_S = 25;
 

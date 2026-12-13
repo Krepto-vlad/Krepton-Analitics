@@ -1,8 +1,10 @@
 import YahooFinance from 'yahoo-finance2';
 import {
+  HISTORICAL_DATA_INTERVALS,
   ISO_CALENDAR_DATE_LENGTH,
   SPLIT_CONTEXT_CACHE_TTL_MS,
   SPLIT_LOOKBACK_START_DATE,
+  YAHOO_CHART_SPLIT_EVENTS,
 } from '../constants.js';
 import { logger } from '../utils/logger.js';
 import type { StockSplitEvent } from './splitBasis.js';
@@ -14,12 +16,14 @@ export interface SplitMarketContext {
   closes: Map<string, number>;
 }
 
-interface YahooSplitRow {
+interface YahooChartSplit {
   date?: Date;
-  stockSplits?: string;
+  numerator?: number;
+  denominator?: number;
+  splitRatio?: string;
 }
 
-interface YahooHistoryRow {
+interface YahooChartQuote {
   date?: Date;
   close?: number | null;
 }
@@ -45,6 +49,25 @@ export function parseSplitRatio(ratio: string, date: Date): StockSplitEvent | nu
   };
 }
 
+function splitFromChartRow(row: YahooChartSplit): StockSplitEvent | null {
+  if (
+    row.date &&
+    typeof row.numerator === 'number' &&
+    typeof row.denominator === 'number' &&
+    row.numerator > 0 &&
+    row.denominator > 0
+  ) {
+    const date = calendarDate(row.date);
+    return date ? { date, numerator: row.numerator, denominator: row.denominator } : null;
+  }
+
+  if (!row.date || !row.splitRatio) {
+    return null;
+  }
+
+  return parseSplitRatio(row.splitRatio, row.date);
+}
+
 function calendarDate(value: Date | undefined): string | null {
   if (!value || Number.isNaN(value.getTime())) {
     return null;
@@ -64,39 +87,27 @@ export async function getSplitContext(
   }
 
   try {
-    const splitRows = await yahooFinance.historical(ticker.toUpperCase(), {
+    const chart = await yahooFinance.chart(key, {
       period1: fromDate,
-      events: 'split',
-      interval: '1d',
+      interval: HISTORICAL_DATA_INTERVALS.ONE_DAY,
+      events: YAHOO_CHART_SPLIT_EVENTS,
     });
-    const splits = (splitRows as YahooSplitRow[]).flatMap((row) => {
-      const date = calendarDate(row.date);
-      if (!date || !row.stockSplits) {
-        return [];
-      }
-
-      const split = parseSplitRatio(row.stockSplits, row.date as Date);
+    const splitRows = chart.events?.splits ?? [];
+    const splits = splitRows.flatMap((row) => {
+      const split = splitFromChartRow(row);
       return split ? [split] : [];
     });
 
-    if (splits.length === 0) {
-      const context = { splits, closes: new Map<string, number>() };
-      cache.set(key, { context, expiresAt: Date.now() + SPLIT_CONTEXT_CACHE_TTL_MS });
-      return context;
-    }
-
-    const historyRows = await yahooFinance.historical(ticker.toUpperCase(), {
-      period1: fromDate,
-      interval: '1d',
-    });
     const closes = new Map<string, number>();
-    for (const row of historyRows as YahooHistoryRow[]) {
-      const date = calendarDate(row.date);
-      if (!date || row.close == null || row.close <= 0) {
-        continue;
-      }
+    if (splits.length > 0) {
+      for (const row of chart.quotes as YahooChartQuote[]) {
+        const date = calendarDate(row.date);
+        if (!date || row.close == null || row.close <= 0) {
+          continue;
+        }
 
-      closes.set(date, row.close);
+        closes.set(date, row.close);
+      }
     }
 
     const context = { splits, closes };
