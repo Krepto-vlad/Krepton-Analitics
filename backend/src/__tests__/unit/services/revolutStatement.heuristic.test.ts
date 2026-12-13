@@ -38,4 +38,26 @@ describe('Revolut statement via universal heuristic', () => {
     expect(result.trades.some((trade) => trade.ticker === 'MU')).toBe(true);
     expect(result.skipped.some((row) => row.sourceType === 'CASH TOP-UP')).toBe(true);
   });
+
+  it('keeps a Revolut stock split as a share change with no price', async () => {
+    const result = await parseBrokerStatement(
+      sheet([
+        ['Date', 'Ticker', 'Type', 'Quantity', 'Price', 'FX Rate', 'Piti'],
+        ['2022-06-01T14:00:00.000000Z', 'ANGI', 'BUY - MARKET', 138.0705883, 'USD 0.255', 1, 1],
+        ['2025-03-24T12:00:00.000000Z', 'ANGI', 'STOCK SPLIT', -124.26352947, '', 1, 2],
+        ['2024-01-15T15:00:00.000000Z', 'ANGI', 'SELL - MARKET', 138.0705883, 'USD 0.40', 1, 3],
+      ]),
+      'user-test'
+    );
+
+    const split = result.trades.find((trade) => trade.transactionType === 'SPLIT');
+    expect(split).toEqual(
+      expect.objectContaining({
+        ticker: 'ANGI',
+        shares: -124.26352947,
+        pricePerShare: 0,
+      })
+    );
+    expect(result.trades.filter((trade) => trade.ticker === 'ANGI')).toHaveLength(3);
+  });
 });

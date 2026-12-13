@@ -72,9 +72,8 @@ async function enrichStoredPositions(
   return stored.map((storedPosition): PortfolioPosition => {
     const quote = quoteMap.get(storedPosition.ticker);
     const quoteCurrency = (quote?.currency ?? storedPosition.currency) as Currency;
-    const nativeCurrentPrice = isPositiveQuotePrice(quote?.price)
-      ? quote.price
-      : storedPosition.avgBuyPrice;
+    const hasLiveQuote = isPositiveQuotePrice(quote?.price);
+    const nativeCurrentPrice = hasLiveQuote ? quote.price : storedPosition.avgBuyPrice;
     const displayAvgBuyPrice = storedPosition.displayAvgBuyPrice ?? storedPosition.avgBuyPrice;
     const fxRate = quoteCurrency === displayCurrency ? 1 : (liveFxRates[quoteCurrency] ?? 1);
     const displayCurrentPrice = convertAmountWithRate(nativeCurrentPrice, fxRate);
@@ -89,6 +88,7 @@ async function enrichStoredPositions(
       sector: storedPosition.sector,
       entryDate: storedPosition.entryDate,
       currentPrice: displayCurrentPrice,
+      hasLiveQuote,
       logoUrl: quote?.logoUrl ?? null,
       includedInAnalysis: storedPosition.includedInAnalysis !== false,
     };
@@ -142,6 +142,7 @@ function mergeQuotePricesIntoPositions(
     return {
       ...position,
       currentPrice: convertAmountWithRate(quote.price, fxRate),
+      hasLiveQuote: true,
       currency: displayCurrency,
       logoUrl: quote.logoUrl ?? position.logoUrl ?? null,
     };

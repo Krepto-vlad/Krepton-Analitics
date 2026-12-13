@@ -1,9 +1,9 @@
-import { INDEX_COMPARISON_SHARE_EPSILON } from '../constants.js';
+import { INDEX_COMPARISON_SHARE_EPSILON, SPLIT_OVERSHOOT_FRACTION } from '../constants.js';
 import { roundMoney } from './currencyConversionService.js';
 
 export interface IndexComparisonFlow {
   date: string;
-  type: 'BUY' | 'SELL';
+  type: 'BUY' | 'SELL' | 'SPLIT';
   ticker: string;
   shares: number;
   /** Notional in the display currency, using the trade price. */
@@ -32,44 +32,100 @@ interface IndexShadow {
   cash: number;
 }
 
+/** Same-day sales are applied before buys so the sale can fund that day's purchase. */
+const FLOW_TYPE_RANK = { SELL: 0, SPLIT: 1, BUY: 2 } as const;
+
 function flowSort(left: IndexComparisonFlow, right: IndexComparisonFlow): number {
   if (left.date !== right.date) {
     return left.date < right.date ? -1 : 1;
   }
 
   if (left.type !== right.type) {
-    return left.type === 'SELL' ? -1 : 1;
+    return FLOW_TYPE_RANK[left.type] - FLOW_TYPE_RANK[right.type];
   }
 
   return left.ticker < right.ticker ? -1 : left.ticker > right.ticker ? 1 : 0;
 }
 
+function applySplit(holdings: Holdings, flow: IndexComparisonFlow): void {
+  const owned = holdings.sharesByTicker.get(flow.ticker) ?? 0;
+  if (owned <= INDEX_COMPARISON_SHARE_EPSILON) {
+    return;
+  }
+
+  const nextShares = owned + flow.shares;
+  if (
+    nextShares < -INDEX_COMPARISON_SHARE_EPSILON &&
+    Math.abs(nextShares) > owned * SPLIT_OVERSHOOT_FRACTION
+  ) {
+    return;
+  }
+
+  if (nextShares <= INDEX_COMPARISON_SHARE_EPSILON) {
+    holdings.sharesByTicker.delete(flow.ticker);
+    return;
+  }
+
+  holdings.sharesByTicker.set(flow.ticker, nextShares);
+}
+
+function sharesOwned(holdings: Holdings, ticker: string): number {
+  return holdings.sharesByTicker.get(ticker) ?? 0;
+}
+
+/**
+ * Removes only shares the line still holds.
+ * A sale with nothing to close adds no cash. A sale larger than the lot closes the lot
+ * and books proceeds for the shares that were actually there.
+ */
 function applySell(
   holdings: Holdings,
   shadow: IndexShadow,
   flow: IndexComparisonFlow,
   indexPrice: number
 ): void {
-  const owned = holdings.sharesByTicker.get(flow.ticker) ?? 0;
-  const remaining = owned - flow.shares;
+  const owned = sharesOwned(holdings, flow.ticker);
+  if (owned <= INDEX_COMPARISON_SHARE_EPSILON || flow.shares <= INDEX_COMPARISON_SHARE_EPSILON) {
+    return;
+  }
+
+  const soldShares = Math.min(owned, flow.shares);
+  const remaining = owned - soldShares;
   if (remaining <= INDEX_COMPARISON_SHARE_EPSILON) {
     holdings.sharesByTicker.delete(flow.ticker);
   } else {
     holdings.sharesByTicker.set(flow.ticker, remaining);
   }
 
-  holdings.cash += flow.amount;
+  const proceeds = flow.amount * (soldShares / flow.shares);
+  holdings.cash += proceeds;
 
   if (indexPrice <= 0) {
     return;
   }
 
-  const raised = Math.min(flow.amount, shadow.units * indexPrice);
+  const raised = Math.min(proceeds, shadow.units * indexPrice);
   shadow.units -= raised / indexPrice;
   if (shadow.units <= INDEX_COMPARISON_SHARE_EPSILON) {
     shadow.units = 0;
   }
   shadow.cash += raised;
+}
+
+function unsoldRemainder(
+  flow: IndexComparisonFlow,
+  soldShares: number
+): IndexComparisonFlow | null {
+  const leftoverShares = flow.shares - soldShares;
+  if (leftoverShares <= INDEX_COMPARISON_SHARE_EPSILON) {
+    return null;
+  }
+
+  return {
+    ...flow,
+    shares: leftoverShares,
+    amount: flow.amount * (leftoverShares / flow.shares),
+  };
 }
 
 function applyBuy(
@@ -92,6 +148,56 @@ function applyBuy(
 
   if (indexPrice > 0) {
     shadow.units += (reinvested + externalMoney) / indexPrice;
+  }
+
+  return externalMoney;
+}
+
+/**
+ * Splits change the lot first. Sales of shares already held raise cash before buys,
+ * so that cash can pay for another stock the same day. A sale of shares bought
+ * that same day is applied after the buy, so the round trip does not leave them on the line.
+ */
+function applyFlowsForDay(
+  flows: readonly IndexComparisonFlow[],
+  holdings: Holdings,
+  shadow: IndexShadow,
+  indexPrice: number
+): number {
+  for (const flow of flows) {
+    if (flow.type === 'SPLIT') {
+      applySplit(holdings, flow);
+    }
+  }
+
+  const deferredSells: IndexComparisonFlow[] = [];
+  for (const flow of flows) {
+    if (flow.type !== 'SELL') {
+      continue;
+    }
+
+    const owned = sharesOwned(holdings, flow.ticker);
+    if (owned <= INDEX_COMPARISON_SHARE_EPSILON) {
+      deferredSells.push(flow);
+      continue;
+    }
+
+    applySell(holdings, shadow, flow, indexPrice);
+    const remainder = unsoldRemainder(flow, Math.min(owned, flow.shares));
+    if (remainder) {
+      deferredSells.push(remainder);
+    }
+  }
+
+  let externalMoney = 0;
+  for (const flow of flows) {
+    if (flow.type === 'BUY') {
+      externalMoney += applyBuy(holdings, shadow, flow, indexPrice);
+    }
+  }
+
+  for (const flow of deferredSells) {
+    applySell(holdings, shadow, flow, indexPrice);
   }
 
   return externalMoney;
@@ -147,15 +253,13 @@ export function buildIndexComparisonPoints(
   for (const date of tradingDays) {
     const indexPrice = indexCloses[date];
 
+    const dayFlows: IndexComparisonFlow[] = [];
     while (nextFlowIndex < orderedFlows.length && orderedFlows[nextFlowIndex].date <= date) {
-      const flow = orderedFlows[nextFlowIndex];
+      dayFlows.push(orderedFlows[nextFlowIndex]);
       nextFlowIndex += 1;
-      if (flow.type === 'SELL') {
-        applySell(holdings, shadow, flow, indexPrice);
-      } else {
-        externalInvested += applyBuy(holdings, shadow, flow, indexPrice);
-      }
     }
+
+    externalInvested += applyFlowsForDay(dayFlows, holdings, shadow, indexPrice);
 
     for (const series of closeSeries) {
       while (series.cursor < series.dates.length && series.dates[series.cursor] <= date) {

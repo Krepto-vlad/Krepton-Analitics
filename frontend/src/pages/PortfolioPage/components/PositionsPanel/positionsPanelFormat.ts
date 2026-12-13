@@ -1,6 +1,10 @@
-import type { Currency } from '../../../../constants';
+import { QUOTE_PENDING_PLACEHOLDER, type Currency } from '../../../../constants';
 import type { PortfolioTransaction } from '../../../../types/portfolio.types';
 import { formatMoney, formatSignedMoney } from '../../../../utils/moneyDisplay';
+
+export function formatQuoteValue(hasLiveQuote: boolean | undefined, formatted: string): string {
+  return hasLiveQuote === false ? QUOTE_PENDING_PLACEHOLDER : formatted;
+}
 
 export function formatUsdDecimal(value: number, currency: Currency): string {
   return formatMoney(value, currency);

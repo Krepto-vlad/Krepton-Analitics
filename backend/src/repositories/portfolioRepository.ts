@@ -16,7 +16,7 @@ interface AddTransactionParams {
   pricePerShare: number;
   currency: string;
   transactionDate?: string;
-  transactionType: 'BUY' | 'SELL';
+  transactionType: 'BUY' | 'SELL' | 'SPLIT';
   source?: string;
 }
 

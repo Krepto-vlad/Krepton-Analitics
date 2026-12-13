@@ -32,7 +32,6 @@ import {
   getAllTransactionsForDedup,
   listTickersBySource,
   deleteTransactionsBySource,
-  insertPositionFromLedger,
   getPortfolioRebalancingStrategy,
   updatePortfolioPermanentCashInclusion,
   updatePortfolioRebalancingStrategy,
@@ -70,6 +69,8 @@ import { getFxRateFromLookup, preloadFxRates } from './fxRateService.js';
 import { getTodayIsoDate, parseDisplayCurrency } from '../utils/displayCurrency.js';
 import { findTickersOutsideAnalysis } from './portfolioAnalysisScope.js';
 import { findUnmatchedSaleIds, readSaleCandidate } from './unmatchedSales.js';
+import { syncPositionFromTransactions } from './positionSync.js';
+import { adjustTickerCloses, reconcilePortfolioSplits } from './splitReconciliationService.js';
 import {
   COMPANY_NAME_MAX_LENGTH,
   MAX_SHARES,
@@ -415,6 +416,7 @@ export async function getUserPositions(
   const displayCurrency = parseDisplayCurrency(rawDisplayCurrency);
   const ownerToken = computePortfolioOwnerToken(userId);
   const portfolioId = await findOrCreatePortfolioAccount(ownerToken);
+  await reconcilePortfolioSplits(portfolioId);
   const rows = await getPositionsByPortfolioId(portfolioId);
   const enrichedRows = await enrichPositionsWithSectors(portfolioId, rows);
   const items = await applyAnalysisScope(enrichedRows.map(mapRowToResponse));
@@ -437,6 +439,7 @@ export async function getUserPositionsPaginated(
   const { limit, offset } = parsePaginationParams(rawLimit, rawOffset, HOLDINGS_PAGE_SIZE);
   const ownerToken = computePortfolioOwnerToken(userId);
   const portfolioId = await findOrCreatePortfolioAccount(ownerToken);
+  await reconcilePortfolioSplits(portfolioId);
 
   const [rows, total] = await Promise.all([
     getPositionsByPortfolioIdPaginated(portfolioId, limit, offset),
@@ -528,6 +531,10 @@ export async function getInvestmentSummary(
       lookup
     );
 
+    if (transaction.transaction_type === 'SPLIT') {
+      continue;
+    }
+
     if (transaction.transaction_type === 'BUY') {
       displayTotalInvested += converted.displayAmount;
       continue;
@@ -596,84 +603,6 @@ export async function editPosition(
 
   const [updated] = await applyAnalysisScope([mapRowToResponse(row)]);
   return updated;
-}
-
-const SHARES_EPSILON = 0.000001;
-
-function resolveTransactionDate(tx: TransactionRow): string {
-  return normalizeDbDate(tx.transaction_date) ?? tx.created_at.toISOString().slice(0, 10);
-}
-
-/**
- * Recomputes aggregated position state from the full transaction ledger for a ticker.
- * Used after removing an individual BUY so cost basis and share count stay consistent.
- */
-async function syncPositionFromTransactions(portfolioId: string, ticker: string): Promise<void> {
-  const transactions = await getTransactionsByTicker(portfolioId, ticker);
-  const existingPosition = await getPositionByTicker(portfolioId, ticker);
-
-  let shares = 0;
-  let avgBuyPrice = 0;
-  let currency = (existingPosition?.currency ?? transactions[0]?.currency ?? 'USD') as
-    | 'USD'
-    | 'EUR';
-  let entryDate: string | null = null;
-
-  for (const tx of transactions) {
-    const txShares = parseFloat(tx.shares);
-    const txPrice = parseFloat(tx.price_per_share);
-    currency = tx.currency as 'USD' | 'EUR';
-
-    if (tx.transaction_type === 'BUY') {
-      const txDate = resolveTransactionDate(tx);
-
-      if (shares <= SHARES_EPSILON) {
-        avgBuyPrice = txPrice;
-        entryDate = txDate;
-        shares = txShares;
-      } else {
-        avgBuyPrice = (shares * avgBuyPrice + txShares * txPrice) / (shares + txShares);
-        if (!entryDate || txDate < entryDate) {
-          entryDate = txDate;
-        }
-        shares += txShares;
-      }
-    } else {
-      shares -= txShares;
-    }
-  }
-
-  if (shares <= SHARES_EPSILON) {
-    if (existingPosition) {
-      await deletePositionRowOnly(existingPosition.id, portfolioId);
-    }
-    return;
-  }
-
-  if (!existingPosition) {
-    if (shares <= SHARES_EPSILON) {
-      return;
-    }
-
-    const companyName = transactions[0]?.company_name ?? ticker;
-    await insertPositionFromLedger(portfolioId, {
-      ticker,
-      companyName,
-      shares,
-      avgBuyPrice,
-      currency,
-      entryDate,
-      sector: null,
-    });
-    return;
-  }
-
-  await updatePosition(existingPosition.id, portfolioId, {
-    shares,
-    avgBuyPrice,
-    currency,
-    entryDate: entryDate ?? undefined,
-  });
 }
 
 export async function getBuyTransactionsForTicker(
@@ -788,6 +717,7 @@ export async function getPortfolioEquityHistory(
   const displayCurrency = parseDisplayCurrency(rawDisplayCurrency);
   const ownerToken = computePortfolioOwnerToken(userId);
   const portfolioId = await findOrCreatePortfolioAccount(ownerToken);
+  const splitBasis = await reconcilePortfolioSplits(portfolioId);
   const rows = await keepRowsInsideAnalysis(await getPositionsByPortfolioId(portfolioId));
 
   logger.info({ portfolioId, positionCount: rows.length }, 'Building equity history');
@@ -832,32 +762,34 @@ export async function getPortfolioEquityHistory(
 
   // priceMaps: ticker → { YYYY-MM-DD → closingPrice }
   const priceMaps: Record<string, Record<string, number>> = {};
-  historyResults.forEach((result, index) => {
+  for (let index = 0; index < historyResults.length; index += 1) {
+    const result = historyResults[index];
+    const ticker = uniqueTickers[index];
     if (result.status === 'fulfilled') {
       const count = result.value.candles.length;
       const first = result.value.candles[0];
       const last = result.value.candles[count - 1];
       logger.debug(
         {
-          ticker: uniqueTickers[index],
+          ticker,
           candleCount: count,
           firstDate: first ? new Date(first.time * 1000).toISOString().slice(0, 10) : null,
           lastDate: last ? new Date(last.time * 1000).toISOString().slice(0, 10) : null,
         },
         'Equity history candles loaded'
       );
-      priceMaps[uniqueTickers[index]] = {};
+      const closes: Record<string, number> = {};
       result.value.candles.forEach((candle) => {
         const date = new Date(candle.time * 1000).toISOString().slice(0, 10);
-        priceMaps[uniqueTickers[index]][date] = candle.close;
+        closes[date] = candle.close;
       });
+      priceMaps[ticker] = splitBasis.equityAdjustedTickers.has(ticker)
+        ? await adjustTickerCloses(ticker, closes)
+        : closes;
     } else {
-      logger.warn(
-        { ticker: uniqueTickers[index], err: result.reason },
-        'Equity history ticker fetch failed'
-      );
+      logger.warn({ ticker, err: result.reason }, 'Equity history ticker fetch failed');
     }
-  });
+  }
 
   // Collect all available trading days up to today (no lower-bound filter)
   const allDates = new Set<string>();

@@ -841,7 +841,7 @@ function getImportSchemaResponseSchema(): Record<string, unknown> {
   };
 }
 
-function buildImportSchemaPrompt(input: ImportSchemaInferenceInput): string {
+export function buildImportSchemaPrompt(input: ImportSchemaInferenceInput): string {
   const tableBlock = input.sampleRows
     .map((row, rowIndex) => {
       const cells = row.map((cell, columnIndex) => `[${columnIndex}]${cell || '∅'}`).join(' | ');
@@ -851,18 +851,20 @@ function buildImportSchemaPrompt(input: ImportSchemaInferenceInput): string {
 
   return [
     'You map broker trade-statement spreadsheet columns.',
-    'GDPR: you receive ONLY a truncated sample (not a full statement). Do not invent account numbers or PII.',
+    'GDPR: you receive ONLY a short masked sample (not a full statement). Do not invent account numbers or PII.',
     'Identify which zero-based column index holds: date, ticker, side (buy/sell/type), quantity, price, currency.',
     'headerRowIndex is the zero-based row index WITHIN this sample where column headers appear (same as sheet row index).',
     'Return confidence in [0,1].',
     'Required fields (must be distinct valid indexes): date, ticker, side, quantity, price.',
     `If there is a dedicated currency column, set currency to its index.`,
-    `If currency is embedded in price values (e.g. "USD 340.61" or "340.61 EUR"), set currency to the SAME index as price.`,
+    'If currency is embedded in price values (the cell reads "USD NUMBER" or "EUR NUMBER"), set currency to the SAME index as price.',
     `If currency cannot be determined from headers/values, set currency to ${MISSING_COLUMN_INDEX}.`,
     'Do not invent a fake currency column index that collides with date/ticker/side/quantity.',
     `Column count: ${input.columnCount}`,
     '',
-    'Sample (cell values truncated):',
+    'Cell values are masked. NUMBER is a quantity or a price. DATE is a date. "USD NUMBER" or "EUR NUMBER" is a money amount; the currency code is real. TICKER is a symbol. ID is an account or reference number. EMAIL is an email address. TEXT is other text.',
+    'Headers, buy/sell words, and the currency codes USD and EUR are left as written so you can find the columns.',
+    'Sample:',
     tableBlock,
   ].join('\n');
 }

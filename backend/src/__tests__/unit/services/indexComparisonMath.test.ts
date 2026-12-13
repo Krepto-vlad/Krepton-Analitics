@@ -88,6 +88,77 @@ describe('buildIndexComparisonPoints', () => {
     ).toEqual({ points: [], invested: 0 });
   });
 
+  it('changes the share count on a split without buying more of the index', () => {
+    const { points, invested } = buildIndexComparisonPoints(
+      [
+        { date: '2024-05-09', type: 'BUY', ticker: 'MSFT', shares: 10, amount: 100 },
+        { date: '2024-05-10', type: 'SPLIT', ticker: 'MSFT', shares: -9, amount: 0 },
+      ],
+      { MSFT: { '2024-05-09': 10, '2024-05-10': 100 } },
+      { '2024-05-09': 500, '2024-05-10': 500 }
+    );
+
+    expect(invested).toBe(100);
+    expect(points[0]).toEqual({ time: '2024-05-09', portfolioValue: 100, indexValue: 100 });
+    expect(points[1]).toEqual({ time: '2024-05-10', portfolioValue: 100, indexValue: 100 });
+  });
+
+  it('drops shares bought and sold on the same day', () => {
+    const { points, invested } = buildIndexComparisonPoints(
+      [
+        { date: '2024-05-09', type: 'BUY', ticker: 'MSFT', shares: 1, amount: 100 },
+        { date: '2024-05-09', type: 'SELL', ticker: 'MSFT', shares: 1, amount: 100 },
+      ],
+      { MSFT: { '2024-05-09': 100, '2024-05-10': 180 } },
+      { '2024-05-09': 500, '2024-05-10': 500 }
+    );
+
+    expect(invested).toBe(100);
+    expect(points[0]).toEqual({ time: '2024-05-09', portfolioValue: 100, indexValue: 100 });
+    expect(points[1]).toEqual({ time: '2024-05-10', portfolioValue: 100, indexValue: 100 });
+  });
+
+  it('closes a lot when the sale is larger than the shares still held', () => {
+    const { points } = buildIndexComparisonPoints(
+      [
+        { date: '2024-05-09', type: 'BUY', ticker: 'MSFT', shares: 2, amount: 100 },
+        { date: '2024-05-10', type: 'SELL', ticker: 'MSFT', shares: 5, amount: 250 },
+      ],
+      { MSFT: { '2024-05-09': 50, '2024-05-10': 80 } },
+      { '2024-05-09': 500, '2024-05-10': 500 }
+    );
+
+    expect(points[1]).toEqual({ time: '2024-05-10', portfolioValue: 100, indexValue: 100 });
+  });
+
+  it('does not keep shares after a same-day reverse split and sale', () => {
+    const { points, invested } = buildIndexComparisonPoints(
+      [
+        { date: '2024-05-09', type: 'BUY', ticker: 'ANGI', shares: 10, amount: 100 },
+        { date: '2024-05-10', type: 'SPLIT', ticker: 'ANGI', shares: -9, amount: 0 },
+        { date: '2024-05-10', type: 'SELL', ticker: 'ANGI', shares: 1, amount: 100 },
+      ],
+      { ANGI: { '2024-05-09': 10, '2024-05-10': 100 } },
+      { '2024-05-09': 500, '2024-05-10': 500 }
+    );
+
+    expect(invested).toBe(100);
+    expect(points[1]).toEqual({ time: '2024-05-10', portfolioValue: 100, indexValue: 100 });
+  });
+
+  it('ignores a sale of a ticker the line does not hold', () => {
+    const { points } = buildIndexComparisonPoints(
+      [
+        { date: '2024-05-09', type: 'BUY', ticker: 'MSFT', shares: 1, amount: 100 },
+        { date: '2024-05-10', type: 'SELL', ticker: 'AAPL', shares: 4, amount: 400 },
+      ],
+      { MSFT: { '2024-05-09': 100, '2024-05-10': 110 } },
+      { '2024-05-09': 500, '2024-05-10': 500 }
+    );
+
+    expect(points[1]).toEqual({ time: '2024-05-10', portfolioValue: 110, indexValue: 100 });
+  });
+
   it('keeps withdrawn cash on the portfolio line and only the cash the index could raise', () => {
     const { points } = buildIndexComparisonPoints(
       [

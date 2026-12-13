@@ -175,7 +175,7 @@ Broker-link secret for the server. Never sent to the browser. This is not the us
 
 CHECK constraints live in `1751370012000_add-data-integrity-checks.js`, plus the billing and `transactions.source` checks in their own migrations.
 
-Multi-step portfolio writes use `BEGIN` / `COMMIT` / `ROLLBACK` in `backend/src/repositories/portfolioRepository.ts` (add position, close position, import confirm).
+Multi-step portfolio writes use `BEGIN` / `COMMIT` / `ROLLBACK` in `backend/src/repositories/portfolioRepository.ts` (add position, close position).
 
 ## Indexes
 

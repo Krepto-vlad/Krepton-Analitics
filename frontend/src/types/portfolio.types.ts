@@ -5,9 +5,10 @@ export interface PortfolioPosition {
   shares: number;
   avgBuyPrice: number;
   entryDate: string | null;
-  // Fetched live from /api/stocks/quote/:ticker after loading stored positions.
-  // Falls back to avgBuyPrice if the quote request fails.
+  // Live quote. Missing quotes stay out of P&L until a positive price arrives.
   currentPrice: number;
+  /** False while this holding has no positive live quote yet. */
+  hasLiveQuote?: boolean;
   currency: string;
   sector: string | null;
   logoUrl: string | null;
@@ -23,6 +24,8 @@ export interface PortfolioStats {
   dayPnl: number;
   totalPnlPercent: number;
   dayPnlPercent: number;
+  /** False while any analyzed holding is still waiting for a live quote. */
+  quotesReady?: boolean;
 }
 
 export interface SectorAllocation {
@@ -56,7 +59,7 @@ export interface PortfolioTransaction {
   pricePerShare: number;
   currency: string;
   transactionDate: string | null;
-  transactionType: 'BUY' | 'SELL';
+  transactionType: 'BUY' | 'SELL' | 'SPLIT';
   /** True when this sale is not covered by an earlier purchase of the same ticker. */
   lacksPurchase?: boolean;
   createdAt: string;

@@ -57,6 +57,7 @@ export const selectPortfolioStats = createPortfolioSelector(
     );
     const effectiveInvested = totalInvested > 0 ? totalInvested : costBasisOpen;
 
+    const quotesReady = analyzedPositions.every((position) => position.hasLiveQuote !== false);
     const unrealizedPnl = totalMarketValue - costBasisOpen;
     const totalPnl = totalMarketValue + totalWithdrawn - effectiveInvested;
     const totalPnlPercent = effectiveInvested > 0 ? (totalPnl / effectiveInvested) * 100 : 0;
@@ -72,6 +73,7 @@ export const selectPortfolioStats = createPortfolioSelector(
       dayPnl,
       totalPnlPercent,
       dayPnlPercent,
+      quotesReady,
     };
   }
 );

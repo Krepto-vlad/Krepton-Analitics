@@ -10,6 +10,7 @@ import {
   MILLISECONDS_PER_DAY,
   TICKER_MAX_LENGTH,
   type AllowedCurrency,
+  type TransactionType,
 } from '../../constants.js';
 import { isValidTickerSymbol } from '../../utils/tickerValidation.js';
 
@@ -129,10 +130,24 @@ export function parseTradeDate(value: unknown): string | null {
   return parsed.toISOString().slice(0, 10);
 }
 
-export function mapTransactionType(sourceType: string): 'BUY' | 'SELL' | null {
+function isStockSplitType(normalized: string): boolean {
+  return (
+    normalized === 'SPLIT' ||
+    normalized.includes('STOCK SPLIT') ||
+    normalized.includes('REVERSE SPLIT') ||
+    normalized.includes('SHARE SPLIT') ||
+    normalized.includes('STOCK CONSOLIDATION')
+  );
+}
+
+export function mapTransactionType(sourceType: string): TransactionType | null {
   const normalized = sourceType.trim().toUpperCase();
   if (!normalized) {
     return null;
+  }
+
+  if (isStockSplitType(normalized)) {
+    return 'SPLIT';
   }
 
   if (

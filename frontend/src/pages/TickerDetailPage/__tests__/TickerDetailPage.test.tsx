@@ -7,6 +7,8 @@ import {
   INDEX_COMPARISON_ALL_PERIOD_LABEL,
   INDEX_COMPARISON_EMPTY_MESSAGE,
   INDEX_COMPARISON_NOTE,
+  INDEX_COMPARISON_VALUE_HELP,
+  INDEX_COMPARISON_VALUE_HELP_LABEL,
   LOADING_MESSAGES,
   ROUTES,
   STOCK_MARKET_SESSION_LABELS,
@@ -417,6 +419,12 @@ describe('TickerDetailPage', () => {
     expect(within(comparison).getByText('+2.00%')).toBeInTheDocument();
     expect(within(comparison).getByText('+8.00 pp')).toBeInTheDocument();
     expect(within(comparison).getByText(INDEX_COMPARISON_NOTE)).toBeInTheDocument();
+    expect(
+      within(comparison).getByRole('button', { name: INDEX_COMPARISON_VALUE_HELP_LABEL })
+    ).toHaveAttribute(
+      'aria-describedby',
+      within(comparison).getByText(INDEX_COMPARISON_VALUE_HELP).id
+    );
     expect(within(comparison).getByRole('button', { name: '1W' })).toBeInTheDocument();
     expect(
       within(comparison).getByRole('button', { name: INDEX_COMPARISON_ALL_PERIOD_LABEL })

@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, TrendingUp } from 'lucide-react';
+import { CircleHelp, Plus, TrendingUp } from 'lucide-react';
 import { Button, AsyncStatePanel } from '../../../../components/ui';
 import { buildLogoByTicker } from '../../../../utils/tickerLogos';
 import { isIncludedInPortfolioAnalysis } from '../../../../utils/portfolioAnalysisScope';
@@ -11,11 +11,15 @@ import {
   HOLDINGS_TABLE_HEADER_HEIGHT_PX,
   HOLDINGS_TABLE_ROW_HEIGHT_PX,
   LOADING_MESSAGES,
+  PORTFOLIO_OPEN_RETURN_HELP,
+  PORTFOLIO_OPEN_RETURN_HELP_LABEL,
+  PORTFOLIO_TOTAL_RETURN_HELP,
+  PORTFOLIO_TOTAL_RETURN_HELP_LABEL,
+  PORTFOLIO_UNREALIZED_PNL_HELP,
+  PORTFOLIO_UNREALIZED_PNL_HELP_LABEL,
+  QUOTE_PENDING_PLACEHOLDER,
 } from '../../../../constants';
-import {
-  formatMoneyWhole,
-  resolveInvestmentSummaryForDisplay,
-} from '../../../../utils/moneyDisplay';
+import { resolveInvestmentSummaryForDisplay } from '../../../../utils/moneyDisplay';
 import type { PortfolioPosition } from '../../../../types/portfolio.types';
 import {
   fetchPortfolioSummaryThunk,
@@ -37,6 +41,26 @@ import { OutsideHoldingsTable } from './OutsideHoldingsTable';
 import { TransactionHistory } from './TransactionHistory';
 import { MiniEquityChart } from './MiniEquityChart';
 import { formatPercent, formatPnl } from './positionsPanelFormat';
+
+function StatHelp({ label, text }: { label: string; text: string }): ReactElement {
+  const tooltipId = useId();
+
+  return (
+    <span className={styles.helpAnchor}>
+      <button
+        type="button"
+        className={styles.helpButton}
+        aria-label={label}
+        aria-describedby={tooltipId}
+      >
+        <CircleHelp size={14} />
+      </button>
+      <p id={tooltipId} role="tooltip" className={styles.helpText}>
+        {text}
+      </p>
+    </span>
+  );
+}
 
 type HoldingsSortField = 'marketValue' | 'pnlAbs' | 'pnlPct';
 type HoldingsSortDirection = 'asc' | 'desc';
@@ -127,9 +151,10 @@ export function PositionsPanel() {
 
   const totalWithdrawn = resolvedInvestmentSummary.totalWithdrawn;
 
+  const quotesReady = computedSummaryPositions.every((position) => position.hasLiveQuote !== false);
   const unrealizedPnl = totalMarketValue - costBasisOpen;
   const totalPnl = totalMarketValue + totalWithdrawn - totalInvested;
-  const totalReturnPct = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0;
+  const totalReturnPct = costBasisOpen > 0 ? (unrealizedPnl / costBasisOpen) * 100 : 0;
 
   const sectorAllocations = useMemo(
     () => buildSectorAllocations(computedSummaryPositions, totalMarketValue),
@@ -262,36 +287,49 @@ export function PositionsPanel() {
     <div className={styles.panel}>
       {/* ── Stats row ── */}
       <div className={styles.statsRow}>
-        <div className={styles.statCard}>
-          <p className={styles.statLabel}>TOTAL INVESTED</p>
-          <p className={styles.statValue}>{formatMoneyWhole(totalInvested, displayCurrency)}</p>
-        </div>
         <div
-          className={`${styles.statCard} ${totalPnl >= 0 ? styles.statCardPositive : styles.statCardNegative}`}
+          className={`${styles.statCard} ${quotesReady ? (totalPnl >= 0 ? styles.statCardPositive : styles.statCardNegative) : ''}`}
         >
-          <p className={styles.statLabel}>TOTAL RETURN</p>
-          <p className={`${styles.statValue} ${totalPnl >= 0 ? styles.positive : styles.negative}`}>
-            {formatPnl(totalPnl, displayCurrency)}
+          <div className={styles.statCardHeader}>
+            <p className={styles.statLabel}>TOTAL RETURN</p>
+            <StatHelp
+              label={PORTFOLIO_TOTAL_RETURN_HELP_LABEL}
+              text={PORTFOLIO_TOTAL_RETURN_HELP}
+            />
+          </div>
+          <p
+            className={`${styles.statValue} ${quotesReady ? (totalPnl >= 0 ? styles.positive : styles.negative) : ''}`}
+          >
+            {quotesReady ? formatPnl(totalPnl, displayCurrency) : QUOTE_PENDING_PLACEHOLDER}
           </p>
         </div>
         <div
-          className={`${styles.statCard} ${unrealizedPnl >= 0 ? styles.statCardPositive : styles.statCardNegative}`}
+          className={`${styles.statCard} ${quotesReady ? (unrealizedPnl >= 0 ? styles.statCardPositive : styles.statCardNegative) : ''}`}
         >
-          <p className={styles.statLabel}>UNREALIZED P&amp;L</p>
+          <div className={styles.statCardHeader}>
+            <p className={styles.statLabel}>UNREALIZED P&amp;L</p>
+            <StatHelp
+              label={PORTFOLIO_UNREALIZED_PNL_HELP_LABEL}
+              text={PORTFOLIO_UNREALIZED_PNL_HELP}
+            />
+          </div>
           <p
-            className={`${styles.statValue} ${unrealizedPnl >= 0 ? styles.positive : styles.negative}`}
+            className={`${styles.statValue} ${quotesReady ? (unrealizedPnl >= 0 ? styles.positive : styles.negative) : ''}`}
           >
-            {formatPnl(unrealizedPnl, displayCurrency)}
+            {quotesReady ? formatPnl(unrealizedPnl, displayCurrency) : QUOTE_PENDING_PLACEHOLDER}
           </p>
         </div>
         <div
-          className={`${styles.statCard} ${totalReturnPct >= 0 ? styles.statCardPositive : styles.statCardNegative}`}
+          className={`${styles.statCard} ${quotesReady ? (totalReturnPct >= 0 ? styles.statCardPositive : styles.statCardNegative) : ''}`}
         >
-          <p className={styles.statLabel}>TOTAL RETURN %</p>
+          <div className={styles.statCardHeader}>
+            <p className={styles.statLabel}>TOTAL RETURN %</p>
+            <StatHelp label={PORTFOLIO_OPEN_RETURN_HELP_LABEL} text={PORTFOLIO_OPEN_RETURN_HELP} />
+          </div>
           <p
-            className={`${styles.statValue} ${totalReturnPct >= 0 ? styles.positive : styles.negative}`}
+            className={`${styles.statValue} ${quotesReady ? (totalReturnPct >= 0 ? styles.positive : styles.negative) : ''}`}
           >
-            {formatPercent(totalReturnPct)}
+            {quotesReady ? formatPercent(totalReturnPct) : QUOTE_PENDING_PLACEHOLDER}
           </p>
         </div>
       </div>
@@ -300,11 +338,11 @@ export function PositionsPanel() {
       <div className={styles.chartsRow}>
         <MiniEquityChart
           equityHistory={equityHistory}
-          totalPnl={totalPnl}
-          totalInvested={totalInvested}
+          returnPct={totalReturnPct}
           currency={displayCurrency}
+          quotesReady={quotesReady}
         />
-        <DonutChart sectors={sectorAllocations} />
+        <DonutChart sectors={quotesReady ? sectorAllocations : []} />
       </div>
 
       <HoldingsTable

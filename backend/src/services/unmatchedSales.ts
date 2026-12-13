@@ -1,4 +1,4 @@
-import { INDEX_COMPARISON_SHARE_EPSILON } from '../constants.js';
+import { INDEX_COMPARISON_SHARE_EPSILON, SPLIT_OVERSHOOT_FRACTION } from '../constants.js';
 import type { TransactionRow } from '../types/portfolio.types.js';
 import { isDisplayCurrency } from '../utils/displayCurrency.js';
 import { normalizeTickerSymbol } from '../utils/tickerValidation.js';
@@ -7,7 +7,7 @@ import { normalizeTradeDate } from '../utils/tradeFingerprint.js';
 export interface LedgerSaleCandidate {
   id: string;
   date: string;
-  type: 'BUY' | 'SELL';
+  type: 'BUY' | 'SELL' | 'SPLIT';
   ticker: string;
   shares: number;
 }
@@ -37,6 +37,23 @@ export function findUnmatchedSaleIds(flows: readonly LedgerSaleCandidate[]): Set
         continue;
       }
 
+      if (flow.type === 'SPLIT') {
+        if (sharesHeld <= INDEX_COMPARISON_SHARE_EPSILON) {
+          continue;
+        }
+
+        const nextShares = sharesHeld + flow.shares;
+        if (
+          nextShares < -INDEX_COMPARISON_SHARE_EPSILON &&
+          Math.abs(nextShares) > sharesHeld * SPLIT_OVERSHOOT_FRACTION
+        ) {
+          continue;
+        }
+
+        sharesHeld = Math.max(0, nextShares);
+        continue;
+      }
+
       if (sharesHeld + INDEX_COMPARISON_SHARE_EPSILON < flow.shares) {
         unmatchedIds.add(flow.id);
       }
@@ -56,7 +73,16 @@ export function readSaleCandidate(row: TransactionRow): LedgerSaleCandidate | nu
 
   const shares = Number(row.shares);
   const pricePerShare = Number(row.price_per_share);
-  if (
+  if (row.transaction_type === 'SPLIT') {
+    if (
+      !Number.isFinite(shares) ||
+      shares === 0 ||
+      !Number.isFinite(pricePerShare) ||
+      pricePerShare < 0
+    ) {
+      return null;
+    }
+  } else if (
     !Number.isFinite(shares) ||
     shares <= 0 ||
     !Number.isFinite(pricePerShare) ||
@@ -74,13 +100,15 @@ export function readSaleCandidate(row: TransactionRow): LedgerSaleCandidate | nu
   };
 }
 
+const LEDGER_FLOW_RANK = { BUY: 0, SPLIT: 1, SELL: 2 } as const;
+
 function compareLedgerFlows(left: LedgerSaleCandidate, right: LedgerSaleCandidate): number {
   if (left.date !== right.date) {
     return left.date < right.date ? -1 : 1;
   }
 
   if (left.type !== right.type) {
-    return left.type === 'BUY' ? -1 : 1;
+    return LEDGER_FLOW_RANK[left.type] - LEDGER_FLOW_RANK[right.type];
   }
 
   if (left.id === right.id) {

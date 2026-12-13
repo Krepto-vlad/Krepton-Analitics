@@ -6,6 +6,7 @@ import {
   EQUITY_PERIODS,
   LOADING_MESSAGES,
   PORTFOLIO_POSITIONS_PATH,
+  QUOTE_PENDING_PLACEHOLDER,
 } from '../../../../constants';
 import { useCardNavigation } from '../../../../hooks/useCardNavigation';
 import { useEquityChart } from '../../../../hooks/useEquityChart';
@@ -43,6 +44,17 @@ export function PortfolioEquityCard({
   const isNavigable = hasPortfolioData && !isLoading;
   const handleCardClick = useCardNavigation(isNavigable ? DASHBOARD_CARD_LINKS.equity.to : null);
   const showLoadingState = isLoading;
+  const quotesReady = stats.quotesReady !== false;
+
+  function formatLiveFigure(formatted: string): string {
+    if (showLoadingState) {
+      return '\u00a0';
+    }
+    if (!quotesReady) {
+      return QUOTE_PENDING_PLACEHOLDER;
+    }
+    return formatted;
+  }
 
   return (
     <div
@@ -90,20 +102,20 @@ export function PortfolioEquityCard({
         <>
           <div className={styles.valueRow}>
             <span className={styles.totalValue}>
-              {showLoadingState
-                ? '\u00a0'
-                : formatMoney(stats.totalValue, currency, {
-                    compact: true,
-                    maximumFractionDigits: 1,
-                    minimumFractionDigits: 1,
-                  })}
+              {formatLiveFigure(
+                formatMoney(stats.totalValue, currency, {
+                  compact: true,
+                  maximumFractionDigits: 1,
+                  minimumFractionDigits: 1,
+                })
+              )}
             </span>
             <span
-              className={`${styles.totalPnlPercent} ${showLoadingState ? '' : isPnlPositive ? styles.positive : styles.negative}`}
+              className={`${styles.totalPnlPercent} ${showLoadingState || !quotesReady ? '' : isPnlPositive ? styles.positive : styles.negative}`}
             >
-              {showLoadingState
-                ? '\u00a0'
-                : `${isPnlPositive ? '+' : ''}${stats.totalPnlPercent.toFixed(1)}% YoY`}
+              {formatLiveFigure(
+                `${isPnlPositive ? '+' : ''}${stats.totalPnlPercent.toFixed(1)}% YoY`
+              )}
             </span>
           </div>
 
@@ -111,19 +123,17 @@ export function PortfolioEquityCard({
             <div className={styles.statItem}>
               <span className={styles.statLabel}>Total P&L</span>
               <span
-                className={`${styles.statValue} ${showLoadingState ? '' : isPnlPositive ? styles.positive : styles.negative}`}
+                className={`${styles.statValue} ${showLoadingState || !quotesReady ? '' : isPnlPositive ? styles.positive : styles.negative}`}
               >
-                {showLoadingState ? '\u00a0' : formatSignedMoney(stats.totalPnl, currency, true)}
+                {formatLiveFigure(formatSignedMoney(stats.totalPnl, currency, true))}
               </span>
             </div>
             <div className={styles.statItem}>
               <span className={styles.statLabel}>Unrealized</span>
               <span
-                className={`${styles.statValue} ${showLoadingState ? '' : stats.unrealizedPnl >= 0 ? styles.positive : styles.negative}`}
+                className={`${styles.statValue} ${showLoadingState || !quotesReady ? '' : stats.unrealizedPnl >= 0 ? styles.positive : styles.negative}`}
               >
-                {showLoadingState
-                  ? '\u00a0'
-                  : formatSignedMoney(stats.unrealizedPnl, currency, true)}
+                {formatLiveFigure(formatSignedMoney(stats.unrealizedPnl, currency, true))}
               </span>
             </div>
             <div className={styles.statItem}>

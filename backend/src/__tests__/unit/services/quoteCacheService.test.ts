@@ -6,6 +6,7 @@ jest.mock('yahoo-finance2', () =>
   }))
 );
 
+import { YAHOO_QUOTE_CACHE_TTL_MS, YAHOO_QUOTE_MIN_FETCH_GAP_MS } from '../../../constants.js';
 import {
   clearQuoteCacheForTests,
   getCachedStockQuote,
@@ -66,6 +67,51 @@ describe('quoteCacheService', () => {
     expect(first.price).toBe(0);
     expect(first.ticker).toBe('ZZZZ');
     expect(second.price).toBe(0);
+  });
+
+  it('waits for cold tickers even when another symbol in the batch is already cached', async () => {
+    mockQuote.mockResolvedValueOnce(yahooRow('MSFT', 400));
+    await getCachedStockQuote('MSFT');
+
+    const originalNow = Date.now;
+    const afterGap = originalNow() + YAHOO_QUOTE_MIN_FETCH_GAP_MS;
+    Date.now = () => afterGap;
+    try {
+      mockQuote.mockResolvedValueOnce(yahooRow('TTWO', 230));
+      const quotes = await getCachedStockQuotes(['MSFT', 'TTWO']);
+
+      expect(mockQuote).toHaveBeenCalledTimes(2);
+      expect(quotes.find((quote) => quote.ticker === 'MSFT')?.price).toBe(400);
+      expect(quotes.find((quote) => quote.ticker === 'TTWO')?.price).toBe(230);
+    } finally {
+      Date.now = originalNow;
+    }
+  });
+
+  it('returns a positive stale quote without waiting for the background refresh', async () => {
+    mockQuote.mockResolvedValueOnce(yahooRow('AAPL', 150));
+    await getCachedStockQuote('AAPL');
+
+    const originalNow = Date.now;
+    const expiredAt = originalNow() + YAHOO_QUOTE_CACHE_TTL_MS + 1;
+    Date.now = () => expiredAt;
+
+    let releaseYahoo: (value: unknown) => void = () => undefined;
+    mockQuote.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseYahoo = resolve;
+        })
+    );
+
+    try {
+      const quotes = await getCachedStockQuotes(['AAPL']);
+      expect(quotes[0]?.price).toBe(150);
+      releaseYahoo(yahooRow('AAPL', 180));
+      await Promise.resolve();
+    } finally {
+      Date.now = originalNow;
+    }
   });
 
   it('serves an empty quote when Yahoo throws and there is no stale price', async () => {

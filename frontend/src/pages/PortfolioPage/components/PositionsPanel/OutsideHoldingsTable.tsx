@@ -6,7 +6,7 @@ import {
   OUTSIDE_ANALYSIS_HOLDINGS_TITLE,
 } from '../../../../constants';
 import { formatMoneyWhole } from '../../../../utils/moneyDisplay';
-import { formatUsdDecimal } from './positionsPanelFormat';
+import { formatQuoteValue, formatUsdDecimal } from './positionsPanelFormat';
 import styles from './PositionsPanel.module.scss';
 
 interface OutsideHoldingsTableProps {
@@ -16,6 +16,7 @@ interface OutsideHoldingsTableProps {
     companyName: string;
     shares: number;
     currentPrice: number;
+    hasLiveQuote?: boolean;
     marketValue: number;
     logoUrl?: string | null;
   }>;
@@ -70,10 +71,16 @@ export function OutsideHoldingsTable({
                 <td>{position.companyName}</td>
                 <td className={styles.tdNum}>{position.shares}</td>
                 <td className={styles.tdNum}>
-                  {formatUsdDecimal(position.currentPrice, displayCurrency)}
+                  {formatQuoteValue(
+                    position.hasLiveQuote,
+                    formatUsdDecimal(position.currentPrice, displayCurrency)
+                  )}
                 </td>
                 <td className={styles.tdNum}>
-                  {formatMoneyWhole(position.marketValue, displayCurrency)}
+                  {formatQuoteValue(
+                    position.hasLiveQuote,
+                    formatMoneyWhole(position.marketValue, displayCurrency)
+                  )}
                 </td>
               </tr>
             ))}

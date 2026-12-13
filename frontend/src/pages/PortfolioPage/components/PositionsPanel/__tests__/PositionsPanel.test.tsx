@@ -5,6 +5,8 @@ import {
   ERROR_MESSAGES,
   HOLDINGS_PAGE_SIZE,
   LOADING_MESSAGES,
+  PORTFOLIO_OPEN_RETURN_HELP,
+  QUOTE_PENDING_PLACEHOLDER,
   TRANSACTIONS_PAGE_SIZE,
   UNMATCHED_SALE_TOOLTIP,
   buildTickerDetailPath,
@@ -321,6 +323,32 @@ describe('PositionsPanel', () => {
     mockPortfolioRefreshApis();
   });
 
+  it('does not publish return figures while a holding is waiting for a quote', () => {
+    const waiting = {
+      ...applePosition,
+      currentPrice: applePosition.avgBuyPrice,
+      hasLiveQuote: false,
+    };
+    renderPanel({
+      isLoading: false,
+      error: null,
+      summaryPositions: [waiting],
+      positions: [waiting],
+      investmentSummary: { totalInvested: 1000, totalWithdrawn: 0 },
+    });
+
+    expect(screen.queryByText('TOTAL INVESTED')).not.toBeInTheDocument();
+    expect(screen.getByText('TOTAL RETURN').parentElement?.nextElementSibling).toHaveTextContent(
+      QUOTE_PENDING_PLACEHOLDER
+    );
+    expect(screen.getByText('UNREALIZED P&L').parentElement?.nextElementSibling).toHaveTextContent(
+      QUOTE_PENDING_PLACEHOLDER
+    );
+    expect(screen.getByText('TOTAL RETURN %').parentElement?.nextElementSibling).toHaveTextContent(
+      QUOTE_PENDING_PLACEHOLDER
+    );
+  });
+
   it('shows the holdings loading state', () => {
     renderPanel({ isLoading: true, summaryPositions: [], positions: [] });
 
@@ -376,8 +404,14 @@ describe('PositionsPanel', () => {
       transactionsHasMore: false,
     });
 
-    expect(screen.getByText('TOTAL INVESTED')).toBeInTheDocument();
+    expect(screen.queryByText('TOTAL INVESTED')).not.toBeInTheDocument();
     expect(screen.getByText('TOTAL RETURN')).toBeInTheDocument();
+    expect(screen.getByText('TOTAL RETURN %').parentElement?.nextElementSibling).toHaveTextContent(
+      '+20.00%'
+    );
+    expect(
+      screen.getByRole('button', { name: 'How total return percent is calculated' })
+    ).toHaveAttribute('aria-describedby', screen.getByText(PORTFOLIO_OPEN_RETURN_HELP).id);
     expect(screen.getByText('SECTOR ALLOCATION')).toBeInTheDocument();
     expect(screen.getAllByText('Technology').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Other').length).toBeGreaterThan(0);

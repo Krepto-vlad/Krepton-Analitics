@@ -11,6 +11,7 @@ import {
   SNAPTRADE_CONNECTABLE_BROKERS,
   BEGINNER_TUTORIAL_ANCHORS,
   IMPORT_PREVIEW_DUPLICATE_LABEL,
+  SPLIT_AMOUNT_PLACEHOLDER,
   type SnaptradeConnectableBrokerId,
 } from '../../../../constants';
 import { getRejectedMessage } from '../../../../utils/apiError';
@@ -513,7 +514,11 @@ export function BrokerImporterPanel() {
                       <td>{trade.ticker}</td>
                       <td
                         className={
-                          trade.transactionType === 'BUY' ? styles.buyType : styles.sellType
+                          trade.transactionType === 'BUY'
+                            ? styles.buyType
+                            : trade.transactionType === 'SPLIT'
+                              ? styles.splitType
+                              : styles.sellType
                         }
                       >
                         {trade.transactionType}
@@ -525,7 +530,9 @@ export function BrokerImporterPanel() {
                       </td>
                       <td className={styles.underlinedCell}>{trade.shares}</td>
                       <td className={styles.underlinedCell}>
-                        {formatPrice(trade.pricePerShare, trade.currency)}
+                        {trade.transactionType === 'SPLIT'
+                          ? SPLIT_AMOUNT_PLACEHOLDER
+                          : formatPrice(trade.pricePerShare, trade.currency)}
                       </td>
                       <td>{trade.currency}</td>
                     </tr>

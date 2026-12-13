@@ -205,6 +205,24 @@ describe('portfolioSlice', () => {
     expect(selectSectorAllocations(state as never)[0]?.sector).toBe('Technology');
     expect(state.portfolio.portfolioHealth.alignmentScore).toBe(80);
     expect(selectIsDashboardBootstrapping(state as never)).toBe(true);
+    expect(portfolioStats.quotesReady).toBe(true);
+  });
+
+  it('keeps totals unmarked when a holding is still missing a live quote', async () => {
+    jest
+      .mocked(fetchPortfolioPositions)
+      .mockResolvedValue([
+        stored,
+        { ...stored, id: 'p2', ticker: 'MSFT', companyName: 'Microsoft' },
+      ]);
+
+    const store = createStore();
+    await dispatch(store)(fetchPortfolioSummaryThunk());
+
+    const positions = store.getState().portfolio.summaryPositions;
+    expect(positions.find((position) => position.ticker === 'AAPL')?.hasLiveQuote).toBe(true);
+    expect(positions.find((position) => position.ticker === 'MSFT')?.hasLiveQuote).toBe(false);
+    expect(selectPortfolioStats(store.getState() as never).quotesReady).toBe(false);
   });
 
   it('refreshes quotes and mutates positions', async () => {

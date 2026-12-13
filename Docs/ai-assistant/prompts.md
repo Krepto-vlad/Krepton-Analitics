@@ -65,15 +65,28 @@ An unknown tool or a ticker that fails `TICKER_FORMAT_PATTERN` returns `{ error:
 
 ## Import column mapping
 
-`buildImportSchemaPrompt`. Used only after the statement heuristic cannot map the columns. The sample is truncated in memory.
+`buildImportSchemaPrompt`. Used only after the statement heuristic cannot map the columns. The sample is the first 20 rows, and cell values are masked in memory before the request (`maskSchemaSampleCell`).
+
+A row is a header when most of its filled cells are short text without digits (`IMPORT_SCHEMA_HEADER_CELL_PATTERN`). Those labels stay. Every other cell becomes a type token. Buy, sell, and the codes USD and EUR stay, because the model uses them to find the side and currency columns.
+
+| Mask | Cell looked like |
+|------|------------------|
+| `NUMBER` | A quantity or a price |
+| `DATE` | A calendar date or a timestamp |
+| `USD NUMBER` / `EUR NUMBER` | An amount with a currency code. The code stays, the amount does not |
+| `TICKER` | One to five capital letters, with an optional dot (`AAPL`, `BRK.B`) |
+| `ID` | A long letter-and-digit string: account number, IBAN, or other reference |
+| `EMAIL` | An email address |
+| `TEXT` | Any other text, including a client name |
 
 | Part | Why |
 |------|-----|
 | Task: map date, ticker, side, quantity, price, and optional currency | The importer needs column indexes, not a story. |
-| GDPR line | The model sees a sample, not the whole statement, and must not invent an account number. |
-| Currency may sit inside the price cell | Broker files often write `USD 340.61` in one column. |
+| Mask legend | The model must treat `NUMBER` as a quantity or a price, not as the word "NUMBER". |
+| GDPR line | The model sees a masked sample, not the whole statement, and must not invent an account number. |
+| Currency may sit inside the price cell | Broker files often write `USD 340.61`, which arrives as `USD NUMBER`. |
 | Missing currency uses `MISSING_COLUMN_INDEX` | A guessed index must not collide with a required column. |
-| Sample rows with column indexes | The model points at cells it was shown. |
+| Sample rows with column indexes | The model points at cells it was shown. Headers and buy/sell are still readable. |
 
 `parseImportSchemaResponse` rejects a mapping whose indexes are missing, out of range, or duplicated. A bad JSON reply becomes HTTP 400 and the user uploads again.
 

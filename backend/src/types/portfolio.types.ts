@@ -36,7 +36,7 @@ export interface TransactionRow {
   price_per_share: string;
   currency: string;
   transaction_date: string | null;
-  transaction_type: 'BUY' | 'SELL';
+  transaction_type: 'BUY' | 'SELL' | 'SPLIT';
   source?: string;
   created_at: Date;
 }
@@ -124,7 +124,7 @@ export interface TransactionResponse {
   pricePerShare: number;
   currency: string;
   transactionDate: string | null;
-  transactionType: 'BUY' | 'SELL';
+  transactionType: 'BUY' | 'SELL' | 'SPLIT';
   /** True when this sale is not covered by an earlier purchase of the same ticker. */
   lacksPurchase?: boolean;
   createdAt: string;

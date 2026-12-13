@@ -4,7 +4,12 @@ import { Button, TickerAvatar } from '../../../../components/ui';
 import { buildTickerDetailPath, OUTSIDE_ANALYSIS_ANALYZED_EMPTY } from '../../../../constants';
 import { toCssCustomProperties } from '../../../../utils/cssCustomProperties';
 import { formatMoneyWhole } from '../../../../utils/moneyDisplay';
-import { formatPercent, formatPnl, formatUsdDecimal } from './positionsPanelFormat';
+import {
+  formatPercent,
+  formatPnl,
+  formatQuoteValue,
+  formatUsdDecimal,
+} from './positionsPanelFormat';
 import styles from './PositionsPanel.module.scss';
 
 interface HoldingsTableProps {
@@ -22,6 +27,7 @@ interface HoldingsTableProps {
     shares: number;
     avgBuyPrice: number;
     currentPrice: number;
+    hasLiveQuote?: boolean;
     marketValue: number;
     pnlAbs: number;
     pnlPct: number;
@@ -138,6 +144,7 @@ export function HoldingsTable({
             ) : (
               rows.map((position) => {
                 const sectorLabel = position.sector ?? 'Other';
+                const quoteReady = position.hasLiveQuote !== false;
                 const isPnlPositive = position.pnlAbs >= 0;
                 const normalizedTicker = position.ticker.toUpperCase();
 
@@ -165,20 +172,29 @@ export function HoldingsTable({
                       {formatUsdDecimal(position.avgBuyPrice, displayCurrency)}
                     </td>
                     <td className={styles.tdNum}>
-                      {formatUsdDecimal(position.currentPrice, displayCurrency)}
+                      {formatQuoteValue(
+                        position.hasLiveQuote,
+                        formatUsdDecimal(position.currentPrice, displayCurrency)
+                      )}
                     </td>
                     <td className={styles.tdNum}>
-                      {formatMoneyWhole(position.marketValue, displayCurrency)}
+                      {formatQuoteValue(
+                        position.hasLiveQuote,
+                        formatMoneyWhole(position.marketValue, displayCurrency)
+                      )}
                     </td>
                     <td
-                      className={`${styles.tdNum} ${isPnlPositive ? styles.positive : styles.negative}`}
+                      className={`${styles.tdNum} ${quoteReady ? (isPnlPositive ? styles.positive : styles.negative) : ''}`}
                     >
-                      {formatPnl(position.pnlAbs, displayCurrency)}
+                      {formatQuoteValue(
+                        position.hasLiveQuote,
+                        formatPnl(position.pnlAbs, displayCurrency)
+                      )}
                     </td>
                     <td
-                      className={`${styles.tdNum} ${isPnlPositive ? styles.positive : styles.negative}`}
+                      className={`${styles.tdNum} ${quoteReady ? (isPnlPositive ? styles.positive : styles.negative) : ''}`}
                     >
-                      {formatPercent(position.pnlPct)}
+                      {formatQuoteValue(position.hasLiveQuote, formatPercent(position.pnlPct))}
                     </td>
                     <td className={styles.tdActions}>
                       <button

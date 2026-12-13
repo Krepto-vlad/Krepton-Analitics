@@ -81,7 +81,7 @@ export interface PortfolioTransaction {
   pricePerShare: number;
   currency: string;
   transactionDate: string | null;
-  transactionType: 'BUY' | 'SELL';
+  transactionType: 'BUY' | 'SELL' | 'SPLIT';
   /** True when this sale is not covered by an earlier purchase of the same ticker. */
   lacksPurchase?: boolean;
   createdAt: string;

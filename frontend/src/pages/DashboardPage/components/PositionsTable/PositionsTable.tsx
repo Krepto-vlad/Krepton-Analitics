@@ -7,6 +7,7 @@ import {
   DASHBOARD_ROW_NAVIGATION_ATTRIBUTE,
   LOADING_MESSAGES,
   PORTFOLIO_POSITIONS_PATH,
+  QUOTE_PENDING_PLACEHOLDER,
 } from '../../../../constants';
 import type { PortfolioPosition } from '../../../../types/portfolio.types';
 import { formatMoney, formatSignedMoney } from '../../../../utils/moneyDisplay';
@@ -99,6 +100,7 @@ export function PositionsTable({ positions, currency, isLoading = false }: Posit
             </thead>
             <tbody>
               {computedPositions.map((position) => {
+                const quoteReady = position.hasLiveQuote !== false;
                 const isPositive = position.pnlAmount >= 0;
                 return (
                   <tr
@@ -136,25 +138,33 @@ export function PositionsTable({ positions, currency, isLoading = false }: Posit
                     </td>
                     <td className={`${styles.td} ${styles.alignRight}`}>
                       <span className={styles.priceText}>
-                        {formatMoney(position.currentPrice, currency)}
+                        {quoteReady
+                          ? formatMoney(position.currentPrice, currency)
+                          : QUOTE_PENDING_PLACEHOLDER}
                       </span>
                     </td>
                     <td className={`${styles.td} ${styles.alignRight}`}>
                       <span className={styles.sharesText}>{position.shares}</span>
                     </td>
                     <td className={`${styles.td} ${styles.alignRight}`}>
-                      <div
-                        className={`${styles.pnlCell} ${isPositive ? styles.positive : styles.negative}`}
-                      >
-                        {isPositive ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-                        <span>{formatPnlAmount(position.pnlAmount, currency)}</span>
-                      </div>
+                      {quoteReady ? (
+                        <div
+                          className={`${styles.pnlCell} ${isPositive ? styles.positive : styles.negative}`}
+                        >
+                          {isPositive ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                          <span>{formatPnlAmount(position.pnlAmount, currency)}</span>
+                        </div>
+                      ) : (
+                        <span className={styles.priceText}>{QUOTE_PENDING_PLACEHOLDER}</span>
+                      )}
                     </td>
                     <td className={`${styles.td} ${styles.alignRight}`}>
                       <span
-                        className={`${styles.pnlPercent} ${isPositive ? styles.positive : styles.negative}`}
+                        className={`${styles.pnlPercent} ${quoteReady ? (isPositive ? styles.positive : styles.negative) : ''}`}
                       >
-                        {formatPnlPercent(position.pnlPercent)}
+                        {quoteReady
+                          ? formatPnlPercent(position.pnlPercent)
+                          : QUOTE_PENDING_PLACEHOLDER}
                       </span>
                     </td>
                   </tr>

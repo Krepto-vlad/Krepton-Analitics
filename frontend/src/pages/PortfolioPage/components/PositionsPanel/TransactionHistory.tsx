@@ -1,6 +1,7 @@
 import { Button, ContentSkeleton, TickerAvatar } from '../../../../components/ui';
 import {
   LOADING_MESSAGES,
+  SPLIT_AMOUNT_PLACEHOLDER,
   UNMATCHED_SALE_MARK,
   UNMATCHED_SALE_TOOLTIP,
 } from '../../../../constants';
@@ -54,18 +55,21 @@ export function TransactionHistory({
               </thead>
               <tbody>
                 {transactions.map((transaction) => {
+                  const isSplit = transaction.transactionType === 'SPLIT';
                   const totalAmount =
                     transaction.displayTotalAmount ??
                     transaction.shares * transaction.pricePerShare;
-                  const isBuy = transaction.transactionType === 'BUY';
+                  const typeBadgeClass = isSplit
+                    ? styles.typeBadgeSplit
+                    : transaction.transactionType === 'BUY'
+                      ? styles.typeBadgeBuy
+                      : styles.typeBadgeSell;
 
                   return (
                     <tr key={transaction.id} className={styles.tableRow}>
                       <td className={styles.historyTd}>{formatTransactionDate(transaction)}</td>
                       <td className={styles.historyTd}>
-                        <span
-                          className={`${styles.typeBadge} ${isBuy ? styles.typeBadgeBuy : styles.typeBadgeSell}`}
-                        >
+                        <span className={`${styles.typeBadge} ${typeBadgeClass}`}>
                           {transaction.transactionType}
                         </span>
                         {transaction.lacksPurchase && (
@@ -94,10 +98,14 @@ export function TransactionHistory({
                         {transaction.shares}
                       </td>
                       <td className={`${styles.historyTd} ${styles.historyTdNum}`}>
-                        {formatUsdDecimal(transaction.pricePerShare, displayCurrency)}
+                        {isSplit
+                          ? SPLIT_AMOUNT_PLACEHOLDER
+                          : formatUsdDecimal(transaction.pricePerShare, displayCurrency)}
                       </td>
                       <td className={`${styles.historyTd} ${styles.historyTdNum}`}>
-                        {formatUsdDecimal(totalAmount, displayCurrency)}
+                        {isSplit
+                          ? SPLIT_AMOUNT_PLACEHOLDER
+                          : formatUsdDecimal(totalAmount, displayCurrency)}
                       </td>
                       <td className={`${styles.historyTd} ${styles.historyTdNum}`}>
                         {displayCurrency}

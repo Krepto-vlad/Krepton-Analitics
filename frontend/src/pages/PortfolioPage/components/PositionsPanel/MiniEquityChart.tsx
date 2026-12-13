@@ -1,5 +1,5 @@
 import { TrendingUp } from 'lucide-react';
-import { EQUITY_PERIODS, type Currency } from '../../../../constants';
+import { EQUITY_PERIODS, QUOTE_PENDING_PLACEHOLDER, type Currency } from '../../../../constants';
 import {
   useEquityChart,
   formatChartPrice,
@@ -10,16 +10,16 @@ import styles from './PositionsPanel.module.scss';
 
 interface MiniEquityChartProps {
   equityHistory: EquityDataPoint[];
-  totalPnl: number;
-  totalInvested: number;
+  returnPct: number;
   currency: Currency;
+  quotesReady?: boolean;
 }
 
 export function MiniEquityChart({
   equityHistory,
-  totalPnl,
-  totalInvested,
+  returnPct,
   currency,
+  quotesReady = true,
 }: MiniEquityChartProps) {
   const { containerRef, selectedPeriod, setSelectedPeriod, currentValue } = useEquityChart(
     equityHistory,
@@ -27,8 +27,7 @@ export function MiniEquityChart({
     currency
   );
 
-  const returnPct = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0;
-  const isPositive = totalPnl >= 0;
+  const isPositive = returnPct >= 0;
 
   return (
     <div className={styles.chartCard}>
@@ -41,10 +40,11 @@ export function MiniEquityChart({
           <p className={styles.chartCardValue}>{formatChartPrice(currentValue, currency)}</p>
         </div>
         <span
-          className={`${styles.chartChangeBadge} ${isPositive ? styles.positive : styles.negative}`}
+          className={`${styles.chartChangeBadge} ${quotesReady ? (isPositive ? styles.positive : styles.negative) : ''}`}
         >
-          {isPositive ? '+' : ''}
-          {returnPct.toFixed(2)}%
+          {quotesReady
+            ? `${isPositive ? '+' : ''}${returnPct.toFixed(2)}%`
+            : QUOTE_PENDING_PLACEHOLDER}
         </span>
       </div>
 

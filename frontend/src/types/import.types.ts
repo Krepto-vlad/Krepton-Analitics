@@ -13,7 +13,7 @@ export interface NormalizedTrade {
   rowNumber: number;
   ticker: string;
   companyName: string;
-  transactionType: 'BUY' | 'SELL';
+  transactionType: 'BUY' | 'SELL' | 'SPLIT';
   shares: number;
   pricePerShare: number;
   currency: string;

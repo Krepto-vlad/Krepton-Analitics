@@ -562,9 +562,21 @@ export const DASHBOARD_MARKET_INDICES = [
   { ticker: '^DJI', label: 'Dow Jones' },
   { ticker: '^RUT', label: 'Russell 2000' },
 ] as const;
+export const SPLIT_AMOUNT_PLACEHOLDER = '—';
+/** Shown for price and P&L until a live quote arrives. Cost must not stand in for the price. */
+export const QUOTE_PENDING_PLACEHOLDER = '—';
+export const PORTFOLIO_TOTAL_RETURN_HELP_LABEL = 'How total return is calculated';
+export const PORTFOLIO_TOTAL_RETURN_HELP =
+  'Current value of the shares you still hold, plus cash from sales, minus the cost of every buy. Closed trades are included.';
+export const PORTFOLIO_UNREALIZED_PNL_HELP_LABEL = 'How unrealized P&L is calculated';
+export const PORTFOLIO_UNREALIZED_PNL_HELP =
+  'Gain or loss on the shares you still hold: current value minus their average cost. Closed trades are not included.';
+export const PORTFOLIO_OPEN_RETURN_HELP_LABEL = 'How total return percent is calculated';
+export const PORTFOLIO_OPEN_RETURN_HELP =
+  'Percent gain on the shares you still hold: unrealized P&L divided by their cost. Closed trades stay out of this percentage.';
 export const UNMATCHED_SALE_MARK = '?';
 export const UNMATCHED_SALE_TOOLTIP =
-  'No purchase of this ticker is recorded before this sale. It stays in the history and is left out of the index comparison.';
+  'No purchase of this ticker is recorded before this sale. It stays in the history. The comparison only removes shares it still holds.';
 export const INDEX_COMPARISON_TITLE = 'Same money, same days';
 export const INDEX_COMPARISON_PORTFOLIO_LABEL = 'Your stocks';
 export const INDEX_COMPARISON_SINCE_LABEL = 'Since';
@@ -575,6 +587,27 @@ export const INDEX_COMPARISON_MONEY_CHANGE_LABEL = 'Change';
 export const INDEX_COMPARISON_STOCKS_RETURN_LABEL = 'Your stocks return';
 export const INDEX_COMPARISON_RETURN_WORD = 'return';
 export const INDEX_COMPARISON_RETURN_DIFFERENCE_LABEL = 'Difference';
+export const INDEX_COMPARISON_INVESTED_HELP_LABEL = 'How invested cash is counted';
+export const INDEX_COMPARISON_INVESTED_HELP =
+  'Money added from outside. A buy paid with cash from an earlier stock sale is not counted again.';
+export const INDEX_COMPARISON_VALUE_HELP_LABEL = 'How value today is counted';
+export const INDEX_COMPARISON_VALUE_HELP =
+  'Shares the line still holds, priced at the latest close, plus sale proceeds not yet spent on another stock. This is not the market value or the unrealized P&L on the portfolio page.';
+export const INDEX_COMPARISON_CHANGE_HELP_LABEL = 'How the change is counted';
+export const INDEX_COMPARISON_CHANGE_HELP =
+  'Value today minus the outside money. Profit already taken on sales stays in this number.';
+export const INDEX_COMPARISON_RETURN_HELP_LABEL = 'How this return is counted';
+export const INDEX_COMPARISON_RETURN_HELP =
+  'The change divided by the outside money. This is not the percent gain on the shares you still hold.';
+export const INDEX_COMPARISON_INDEX_INVESTED_HELP_LABEL = 'How the index investment is counted';
+export const INDEX_COMPARISON_INDEX_INVESTED_HELP =
+  'The same outside money, placed in this index on the days you bought stocks. Sale proceeds are reused the same way.';
+export const INDEX_COMPARISON_INDEX_VALUE_HELP_LABEL = 'How the index value is counted';
+export const INDEX_COMPARISON_INDEX_VALUE_HELP =
+  'What that same cash is worth in this index today.';
+export const INDEX_COMPARISON_DIFFERENCE_HELP_LABEL = 'How the difference is counted';
+export const INDEX_COMPARISON_DIFFERENCE_HELP =
+  'Your stocks return minus the index return, in percentage points.';
 export const INDEX_COMPARISON_PERCENT_POINT_SUFFIX = 'pp';
 export const INDEX_COMPARISON_MISSING_CELL = '—';
 /** Invested cash this small has no meaningful return. */

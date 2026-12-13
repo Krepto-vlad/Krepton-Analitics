@@ -7,6 +7,18 @@ jest.mock('../../../services/stockService.js', () => ({
   getStockHistory: jest.fn(),
 }));
 
+jest.mock('../../../services/stockSplitService.js', () => ({
+  getSplitContext: jest.fn().mockResolvedValue({ splits: [], closes: new Map() }),
+}));
+
+jest.mock('../../../services/splitReconciliationService.js', () => ({
+  reconcilePortfolioSplits: jest.fn().mockResolvedValue({
+    equityAdjustedTickers: new Set(),
+    comparisonAdjustedTickers: new Set(),
+  }),
+  adjustTickerCloses: jest.fn(async (_ticker: string, closes: Record<string, number>) => closes),
+}));
+
 jest.mock('../../../repositories/portfolioRepository.js', () => ({
   findOrCreatePortfolioAccount: jest.fn(),
   getPositionsByPortfolioId: jest.fn(),

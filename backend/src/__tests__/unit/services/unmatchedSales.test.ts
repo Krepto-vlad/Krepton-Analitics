@@ -35,6 +35,16 @@ describe('findUnmatchedSaleIds', () => {
     expect(unmatched.size).toBe(0);
   });
 
+  it('matches a sale of the shares left after a reverse split', () => {
+    const unmatched = findUnmatchedSaleIds([
+      flow({ id: 'buy', type: 'BUY', date: '2022-06-01', shares: 10 }),
+      flow({ id: 'split', type: 'SPLIT', date: '2025-03-24', shares: -9 }),
+      flow({ id: 'sell', type: 'SELL', date: '2025-04-01', shares: 1 }),
+    ]);
+
+    expect(unmatched.size).toBe(0);
+  });
+
   it('marks a sale larger than the shares bought before it', () => {
     const unmatched = findUnmatchedSaleIds([
       flow({ id: 'buy', type: 'BUY', shares: 2 }),

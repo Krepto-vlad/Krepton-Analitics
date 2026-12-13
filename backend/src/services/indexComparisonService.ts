@@ -30,7 +30,8 @@ import { getFxRateFromLookup, preloadFxRates } from './fxRateService.js';
 import { findEquityTickers } from './portfolioAnalysisScope.js';
 import { getStockHistory } from './stockService.js';
 import { buildIndexComparisonPoints, type IndexComparisonFlow } from './indexComparisonMath.js';
-import { findUnmatchedSaleIds, readSaleCandidate } from './unmatchedSales.js';
+import { readSaleCandidate } from './unmatchedSales.js';
+import { adjustTickerCloses, reconcilePortfolioSplits } from './splitReconciliationService.js';
 
 const HISTORY_INTERVAL = '1d';
 const BENCHMARK_TICKERS = new Set<string>(MARKET_INDEX_BENCHMARK_TICKERS);
@@ -38,7 +39,7 @@ const BENCHMARK_TICKERS = new Set<string>(MARKET_INDEX_BENCHMARK_TICKERS);
 interface DatedLedgerFlow {
   id: string;
   date: string;
-  type: 'BUY' | 'SELL';
+  type: 'BUY' | 'SELL' | 'SPLIT';
   ticker: string;
   shares: number;
   amount: number;
@@ -80,9 +81,10 @@ function readLedgerFlow(row: TransactionRow): DatedLedgerFlow | null {
     return null;
   }
 
+  const pricePerShare = Number(row.price_per_share);
   return {
     ...candidate,
-    amount: candidate.shares * Number(row.price_per_share),
+    amount: candidate.type === 'SPLIT' ? 0 : candidate.shares * pricePerShare,
     currency: row.currency,
   };
 }
@@ -168,6 +170,7 @@ export async function getIndexComparison(
 
   try {
     const portfolioId = await findOrCreatePortfolioAccount(computePortfolioOwnerToken(userId));
+    const splitBasis = await reconcilePortfolioSplits(portfolioId);
     const rows = await getAllTransactionsForDedup(portfolioId);
     const parsedFlows = rows
       .map(readLedgerFlow)
@@ -177,10 +180,7 @@ export async function getIndexComparison(
     }
 
     const equityTickers = await findEquityTickers(parsedFlows.map((flow) => flow.ticker));
-    const unmatchedSaleIds = findUnmatchedSaleIds(parsedFlows);
-    const ledgerFlows = parsedFlows.filter(
-      (flow) => equityTickers.has(flow.ticker) && !unmatchedSaleIds.has(flow.id)
-    );
+    const ledgerFlows = parsedFlows.filter((flow) => equityTickers.has(flow.ticker));
     const firstPurchaseDate =
       ledgerFlows
         .filter((flow) => flow.type === 'BUY')
@@ -273,9 +273,12 @@ export async function getIndexComparison(
 
     const holdingCloses: Record<string, Record<string, number>> = {};
     for (const [ticker, closes] of Object.entries(nativeCloses)) {
+      const pricedCloses = splitBasis.comparisonAdjustedTickers.has(ticker)
+        ? await adjustTickerCloses(ticker, closes)
+        : closes;
       const currency = tickerCurrencies.get(ticker);
       holdingCloses[ticker] = currency
-        ? await convertCloseMap(closes, currency, displayCurrency, fxLookup)
+        ? await convertCloseMap(pricedCloses, currency, displayCurrency, fxLookup)
         : {};
     }
 

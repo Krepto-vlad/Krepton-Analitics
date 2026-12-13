@@ -173,8 +173,22 @@ export const MAX_PRICE = 999_999_999;
 export const ALLOWED_CURRENCIES: ReadonlyArray<string> = ['USD', 'EUR'] as const;
 export type AllowedCurrency = (typeof ALLOWED_CURRENCIES)[number];
 
-export const TRANSACTION_TYPES = ['BUY', 'SELL'] as const;
+export const TRANSACTION_TYPES = ['BUY', 'SELL', 'SPLIT'] as const;
 export type TransactionType = (typeof TRANSACTION_TYPES)[number];
+/** Share-count noise below which a lot is treated as closed. */
+export const SPLIT_SHARE_EPSILON = 0.000001;
+/** A trade price within this fraction of a close is the same basis. */
+export const SPLIT_PRICE_BASIS_TOLERANCE = 0.2;
+/** Raw and split-adjusted closes must be at least this far apart to pick a basis. */
+export const SPLIT_PRICE_BASIS_GAP = 0.15;
+/** Broker and Yahoo split dates within this many days are the same event. */
+export const SPLIT_EVENT_MATCH_WINDOW_DAYS = 5;
+/** A split that would drive the lot this far below zero is on the wrong share basis. */
+export const SPLIT_OVERSHOOT_FRACTION = 0.05;
+/** How far back from a trade we still accept a closing price. */
+export const SPLIT_CLOSE_MATCH_GAP_DAYS = 7;
+export const SPLIT_LOOKBACK_START_DATE = '1990-01-01';
+export const SPLIT_CONTEXT_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 // ─── FX rates (Frankfurter API) ───────────────────────────────────────────────
 export const FRANKFURTER_API_BASE_URL = 'https://api.frankfurter.app';
@@ -222,11 +236,18 @@ export type SnaptradeConnectableBrokerId = (typeof SNAPTRADE_CONNECTABLE_BROKERS
 export const SNAPTRADE_CONNECTION_TYPE = 'read';
 export const SNAPTRADE_RETURN_QUERY = 'brokerSync';
 export const SNAPTRADE_RETURN_CONNECTED = 'connected';
-export const TRANSACTION_LEDGER_SOURCES = ['unknown', 'manual', 'import', 'snaptrade'] as const;
+export const TRANSACTION_LEDGER_SOURCES = [
+  'unknown',
+  'manual',
+  'import',
+  'snaptrade',
+  'yahoo',
+] as const;
 export type TransactionLedgerSource = (typeof TRANSACTION_LEDGER_SOURCES)[number];
 export const TRANSACTION_SOURCE_SNAPTRADE: TransactionLedgerSource = 'snaptrade';
 export const TRANSACTION_SOURCE_MANUAL: TransactionLedgerSource = 'manual';
 export const TRANSACTION_SOURCE_IMPORT: TransactionLedgerSource = 'import';
+export const TRANSACTION_SOURCE_YAHOO: TransactionLedgerSource = 'yahoo';
 export const SNAPTRADE_NOT_CONFIGURED_MESSAGE =
   'Broker sync is not configured on this server yet. Upload a statement or ask an admin for Plus.';
 export const SNAPTRADE_PLUS_REQUIRED_MESSAGE = 'Plus is required to connect a brokerage account.';
@@ -280,6 +301,57 @@ export const IMPORT_HEADER_SCAN_MAX_ROWS = 40;
  */
 export const IMPORT_AI_SCHEMA_SAMPLE_ROWS = 20;
 export const IMPORT_AI_SCHEMA_MAX_CELL_CHARS = 48;
+/** A column title is a short label. Longer cells are values, not headers. */
+export const IMPORT_SCHEMA_HEADER_CELL_MAX_CHARS = 32;
+/** A header row is one where most filled cells are short text without digits. */
+export const IMPORT_SCHEMA_HEADER_ROW_MIN_FRACTION = 0.5;
+export const IMPORT_SCHEMA_MASK_NUMBER = 'NUMBER';
+export const IMPORT_SCHEMA_MASK_DATE = 'DATE';
+export const IMPORT_SCHEMA_MASK_TICKER = 'TICKER';
+export const IMPORT_SCHEMA_MASK_ID = 'ID';
+export const IMPORT_SCHEMA_MASK_EMAIL = 'EMAIL';
+export const IMPORT_SCHEMA_MASK_TEXT = 'TEXT';
+export const IMPORT_SCHEMA_EMAIL_PATTERN = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+/** A column title: letters, spaces, and light punctuation. No digits, colon, or @. */
+export const IMPORT_SCHEMA_HEADER_CELL_PATTERN = /^[A-Za-z][A-Za-z ./_-]*$/;
+export const IMPORT_SCHEMA_DATE_PATTERN =
+  /^(\d{4}-\d{2}-\d{2}(?:[tT ][\d:.]+z?)?|\d{1,2}[/.]\d{1,2}[/.]\d{2,4})$/;
+export const IMPORT_SCHEMA_NUMBER_PATTERN = /^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/;
+/** 1–5 letters, with an optional exchange suffix such as BRK.B. */
+export const IMPORT_SCHEMA_TICKER_PATTERN = /^[A-Z]{1,5}(?:\.[A-Z])?$/;
+export const IMPORT_SCHEMA_TRADE_SIDE_PATTERN = /^(buy|sell)(\s*-\s*[a-z]+(?:\s+[a-z]+)*)?$/i;
+/** Letters and digits, long enough to be an account, IBAN, or other id. */
+export const IMPORT_SCHEMA_ID_PATTERN =
+  /\b(?=[A-Za-z0-9-]*\d)(?=[A-Za-z0-9-]*[A-Za-z])[A-Za-z0-9-]{6,}\b/;
+/** Column titles and side words the model is allowed to see unchanged. */
+export const IMPORT_SCHEMA_ALLOWED_CELL_WORDS = [
+  'date',
+  'trade date',
+  'transaction date',
+  'time',
+  'ticker',
+  'symbol',
+  'instrument',
+  'type',
+  'side',
+  'action',
+  'buy',
+  'sell',
+  'quantity',
+  'qty',
+  'shares',
+  'units',
+  'volume',
+  'price',
+  'price per share',
+  'share price',
+  'unit price',
+  'currency',
+  'ccy',
+  'total',
+  'total amount',
+  'fx rate',
+] as const;
 /** Includes Gemini thinking tokens. The mapping JSON itself stays small. */
 export const IMPORT_AI_SCHEMA_MAX_OUTPUT_TOKENS = 2048;
 export const IMPORT_AI_SCHEMA_FREE_DAILY_LIMIT = 10;

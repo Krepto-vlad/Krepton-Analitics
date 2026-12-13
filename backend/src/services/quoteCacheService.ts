@@ -324,10 +324,17 @@ function mapTickersToQuotes(tickers: string[]): StockQuote[] {
   });
 }
 
+function hasPositiveCachedPrice(ticker: string): boolean {
+  const price = quoteCache.get(ticker)?.quote.price;
+  return typeof price === 'number' && price > 0;
+}
+
 /**
  * Returns quotes for the requested tickers using a shared server-side cache.
  * Concurrent callers coalesce into one refresh queue to respect Yahoo rate limits.
- * When warm cache data exists, stale quotes are returned immediately while refresh runs in background.
+ * A ticker that already has a positive price can be served stale while refresh runs.
+ * A ticker with no price blocks the response, so a warm neighbour cannot make the
+ * rest of the batch come back empty.
  */
 export async function getCachedStockQuotes(tickers: string[]): Promise<StockQuote[]> {
   const normalized = [...new Set(tickers.map((ticker) => ticker.toUpperCase()))];
@@ -346,14 +353,10 @@ export async function getCachedStockQuotes(tickers: string[]): Promise<StockQuot
   }
 
   if (staleTickers.length > 0) {
-    const hasWarmUsableCache = normalized.some((ticker) => {
-      const entry = quoteCache.get(ticker);
-      return entry != null && entry.expiresAt > now && entry.quote.price > 0;
-    });
-
     queueStaleTickerRefresh(staleTickers);
 
-    if (!hasWarmUsableCache) {
+    const needsBlockingRefresh = staleTickers.some((ticker) => !hasPositiveCachedPrice(ticker));
+    if (needsBlockingRefresh) {
       await ensurePendingTickersRefreshed();
     }
   }

@@ -83,7 +83,10 @@ export function buildTradeChartMarkers(
     }
 
     const candle = findNearestCandle(tradeUnixSeconds, sortedCandles);
-    if (!candle) {
+    if (
+      !candle ||
+      (transaction.transactionType !== 'BUY' && transaction.transactionType !== 'SELL')
+    ) {
       continue;
     }
 

@@ -3,6 +3,8 @@ import {
   ALLOWED_CURRENCIES,
   IMPORT_DEFAULT_CURRENCY,
   IMPORT_MAX_TRADES_PER_FILE,
+  MAX_PRICE,
+  MAX_SHARES,
   TICKER_MAX_LENGTH,
 } from '../../constants.js';
 import type { ColumnMapping, NormalizedTrade, SkippedImportRow } from '../../types/import.types.js';
@@ -72,6 +74,63 @@ export function parseRowsWithMapping(
         rowNumber,
         sourceType,
         reason: 'Non-trade row skipped (cash movements, dividends, fees)',
+      });
+      continue;
+    }
+
+    if (transactionType === 'SPLIT') {
+      const splitTicker = sanitizeText(row[columns.ticker], TICKER_MAX_LENGTH).toUpperCase();
+      const splitDate = parseTradeDate(row[columns.date]);
+      const splitShares = parseNumber(row[columns.quantity]);
+      const rawSplitPrice = parseNumber(row[columns.price]);
+      const splitPrice = rawSplitPrice === null ? 0 : rawSplitPrice;
+      const { currency: splitCurrency, usedDefault: splitUsedDefault } = resolveTradeCurrency(
+        row,
+        columns
+      );
+
+      if (!splitTicker || !splitDate || splitShares === null || splitShares === 0) {
+        skipped.push({
+          rowNumber,
+          sourceType,
+          reason: 'Split row is missing the ticker, date, or share change',
+        });
+        continue;
+      }
+
+      if (Math.abs(splitShares) > MAX_SHARES || splitPrice < 0 || splitPrice > MAX_PRICE) {
+        skipped.push({ rowNumber, sourceType, reason: 'Invalid split quantity' });
+        continue;
+      }
+
+      if (!ALLOWED_CURRENCIES.includes(splitCurrency)) {
+        skipped.push({ rowNumber, sourceType, reason: `Unsupported currency: ${splitCurrency}` });
+        continue;
+      }
+
+      if (splitUsedDefault) {
+        usedDefaultCurrency = true;
+      }
+
+      trades.push({
+        rowNumber,
+        ticker: splitTicker,
+        companyName: splitTicker,
+        transactionType,
+        shares: splitShares,
+        pricePerShare: splitPrice,
+        currency: splitCurrency,
+        transactionDate: splitDate,
+        sourceType,
+        sourceRowHash: buildRowHash({
+          rowNumber,
+          ticker: splitTicker,
+          sourceType,
+          transactionDate: splitDate,
+          shares: splitShares,
+          pricePerShare: splitPrice,
+          currency: splitCurrency,
+        }),
       });
       continue;
     }

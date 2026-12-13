@@ -116,6 +116,10 @@ export function computeNativeInvestmentTotals(transactions: TransactionRow[]): {
     const transactionTotal =
       parseFloat(transaction.shares) * parseFloat(transaction.price_per_share);
 
+    if (transaction.transaction_type === 'SPLIT') {
+      continue;
+    }
+
     if (transaction.transaction_type === 'BUY') {
       totalInvested += transactionTotal;
       continue;

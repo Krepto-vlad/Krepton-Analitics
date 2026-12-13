@@ -1,11 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState, type ReactElement } from 'react';
+import { CircleHelp } from 'lucide-react';
 import {
   DASHBOARD_MARKET_INDICES,
   INDEX_COMPARISON_ALL_PERIOD,
   INDEX_COMPARISON_ALL_PERIOD_LABEL,
   INDEX_COMPARISON_CHART_HEIGHT_PX,
   INDEX_COMPARISON_EMPTY_MESSAGE,
+  INDEX_COMPARISON_CHANGE_HELP,
+  INDEX_COMPARISON_CHANGE_HELP_LABEL,
+  INDEX_COMPARISON_DIFFERENCE_HELP,
+  INDEX_COMPARISON_DIFFERENCE_HELP_LABEL,
+  INDEX_COMPARISON_INDEX_INVESTED_HELP,
+  INDEX_COMPARISON_INDEX_INVESTED_HELP_LABEL,
   INDEX_COMPARISON_INDEX_INVESTED_PREFIX,
+  INDEX_COMPARISON_INDEX_VALUE_HELP,
+  INDEX_COMPARISON_INDEX_VALUE_HELP_LABEL,
+  INDEX_COMPARISON_INVESTED_HELP,
+  INDEX_COMPARISON_INVESTED_HELP_LABEL,
+  INDEX_COMPARISON_RETURN_HELP,
+  INDEX_COMPARISON_RETURN_HELP_LABEL,
+  INDEX_COMPARISON_VALUE_HELP,
+  INDEX_COMPARISON_VALUE_HELP_LABEL,
   INDEX_COMPARISON_ISO_DATE_LENGTH,
   INDEX_COMPARISON_LOADING_MESSAGE,
   INDEX_COMPARISON_MISSING_CELL,
@@ -100,6 +115,43 @@ function formatSignedPoints(value: number): string {
   return `${value > 0 ? '+' : ''}${formatted} ${INDEX_COMPARISON_PERCENT_POINT_SUFFIX}`;
 }
 
+function CellLabel({
+  label,
+  helpLabel,
+  helpText,
+  align = 'start',
+}: {
+  label: string;
+  helpLabel: string;
+  helpText: string;
+  align?: 'start' | 'end';
+}): ReactElement {
+  const tooltipId = useId();
+
+  return (
+    <span className={styles.cellLabel}>
+      <span>{label}</span>
+      <span className={styles.helpAnchor}>
+        <button
+          type="button"
+          className={styles.helpButton}
+          aria-label={helpLabel}
+          aria-describedby={tooltipId}
+        >
+          <CircleHelp size={12} />
+        </button>
+        <p
+          id={tooltipId}
+          role="tooltip"
+          className={`${styles.helpText} ${align === 'end' ? styles.helpTextEnd : ''}`}
+        >
+          {helpText}
+        </p>
+      </span>
+    </span>
+  );
+}
+
 function returnPercent(today: number, invested: number): number | null {
   if (Math.abs(invested) < INDEX_COMPARISON_ZERO_INVESTED) {
     return null;
@@ -139,19 +191,32 @@ function ComparisonTable({
           <tr className={styles.stocks}>
             <td>
               <span className={styles.cell}>
-                <span className={styles.cellLabel}>{INDEX_COMPARISON_STOCKS_INVESTED_LABEL}</span>
+                <CellLabel
+                  label={INDEX_COMPARISON_STOCKS_INVESTED_LABEL}
+                  helpLabel={INDEX_COMPARISON_INVESTED_HELP_LABEL}
+                  helpText={INDEX_COMPARISON_INVESTED_HELP}
+                />
                 <span className={styles.cellValue}>{formatMoney(invested, currency)}</span>
               </span>
             </td>
             <td>
               <span className={styles.cell}>
-                <span className={styles.cellLabel}>{INDEX_COMPARISON_VALUE_TODAY_LABEL}</span>
+                <CellLabel
+                  label={INDEX_COMPARISON_VALUE_TODAY_LABEL}
+                  helpLabel={INDEX_COMPARISON_VALUE_HELP_LABEL}
+                  helpText={INDEX_COMPARISON_VALUE_HELP}
+                />
                 <span className={styles.cellValue}>{formatMoney(portfolioToday, currency)}</span>
               </span>
             </td>
             <td>
               <span className={styles.cell}>
-                <span className={styles.cellLabel}>{INDEX_COMPARISON_MONEY_CHANGE_LABEL}</span>
+                <CellLabel
+                  label={INDEX_COMPARISON_MONEY_CHANGE_LABEL}
+                  helpLabel={INDEX_COMPARISON_CHANGE_HELP_LABEL}
+                  helpText={INDEX_COMPARISON_CHANGE_HELP}
+                  align="end"
+                />
                 <span className={`${styles.cellValue} ${toneClassName(portfolioChange)}`}>
                   {formatSignedMoney(portfolioChange, currency)}
                 </span>
@@ -161,21 +226,32 @@ function ComparisonTable({
           <tr className={styles.index}>
             <td>
               <span className={styles.cell}>
-                <span className={styles.cellLabel}>
-                  {INDEX_COMPARISON_INDEX_INVESTED_PREFIX} {indexLabel}
-                </span>
+                <CellLabel
+                  label={`${INDEX_COMPARISON_INDEX_INVESTED_PREFIX} ${indexLabel}`}
+                  helpLabel={INDEX_COMPARISON_INDEX_INVESTED_HELP_LABEL}
+                  helpText={INDEX_COMPARISON_INDEX_INVESTED_HELP}
+                />
                 <span className={styles.cellValue}>{formatMoney(invested, currency)}</span>
               </span>
             </td>
             <td>
               <span className={styles.cell}>
-                <span className={styles.cellLabel}>{INDEX_COMPARISON_VALUE_TODAY_LABEL}</span>
+                <CellLabel
+                  label={INDEX_COMPARISON_VALUE_TODAY_LABEL}
+                  helpLabel={INDEX_COMPARISON_INDEX_VALUE_HELP_LABEL}
+                  helpText={INDEX_COMPARISON_INDEX_VALUE_HELP}
+                />
                 <span className={styles.cellValue}>{formatMoney(indexToday, currency)}</span>
               </span>
             </td>
             <td>
               <span className={styles.cell}>
-                <span className={styles.cellLabel}>{INDEX_COMPARISON_MONEY_CHANGE_LABEL}</span>
+                <CellLabel
+                  label={INDEX_COMPARISON_MONEY_CHANGE_LABEL}
+                  helpLabel={INDEX_COMPARISON_CHANGE_HELP_LABEL}
+                  helpText={INDEX_COMPARISON_CHANGE_HELP}
+                  align="end"
+                />
                 <span className={`${styles.cellValue} ${toneClassName(indexChange)}`}>
                   {formatSignedMoney(indexChange, currency)}
                 </span>
@@ -185,7 +261,11 @@ function ComparisonTable({
           <tr>
             <td>
               <span className={styles.cell}>
-                <span className={styles.cellLabel}>{INDEX_COMPARISON_STOCKS_RETURN_LABEL}</span>
+                <CellLabel
+                  label={INDEX_COMPARISON_STOCKS_RETURN_LABEL}
+                  helpLabel={INDEX_COMPARISON_RETURN_HELP_LABEL}
+                  helpText={INDEX_COMPARISON_RETURN_HELP}
+                />
                 <span
                   className={`${styles.cellValue} ${
                     portfolioReturn === null ? '' : toneClassName(portfolioReturn)
@@ -199,9 +279,11 @@ function ComparisonTable({
             </td>
             <td>
               <span className={styles.cell}>
-                <span className={styles.cellLabel}>
-                  {indexLabel} {INDEX_COMPARISON_RETURN_WORD}
-                </span>
+                <CellLabel
+                  label={`${indexLabel} ${INDEX_COMPARISON_RETURN_WORD}`}
+                  helpLabel={INDEX_COMPARISON_RETURN_HELP_LABEL}
+                  helpText={INDEX_COMPARISON_RETURN_HELP}
+                />
                 <span
                   className={`${styles.cellValue} ${
                     indexReturn === null ? '' : toneClassName(indexReturn)
@@ -215,7 +297,12 @@ function ComparisonTable({
             </td>
             <td>
               <span className={styles.cell}>
-                <span className={styles.cellLabel}>{INDEX_COMPARISON_RETURN_DIFFERENCE_LABEL}</span>
+                <CellLabel
+                  label={INDEX_COMPARISON_RETURN_DIFFERENCE_LABEL}
+                  helpLabel={INDEX_COMPARISON_DIFFERENCE_HELP_LABEL}
+                  helpText={INDEX_COMPARISON_DIFFERENCE_HELP}
+                  align="end"
+                />
                 <span
                   className={`${styles.cellValue} ${
                     returnGap === null ? '' : toneClassName(returnGap)

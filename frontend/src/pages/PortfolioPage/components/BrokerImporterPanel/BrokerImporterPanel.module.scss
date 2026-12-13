@@ -256,6 +256,11 @@
     font-weight: $font-weight-medium;
   }
 
+  &.splitType {
+    color: $color-warning;
+    font-weight: $font-weight-medium;
+  }
+
   .duplicateTag {
     margin-left: $space-2;
     font-size: $font-size-xs;

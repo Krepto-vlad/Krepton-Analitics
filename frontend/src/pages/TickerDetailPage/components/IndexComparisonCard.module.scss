@@ -108,7 +108,7 @@
 }
 
 .tableWrap {
-  overflow-x: auto;
+  overflow: visible;
   padding: $space-4;
   border-radius: $radius-lg;
   background: color-mix(in srgb, var(--color-foreground) 4%, transparent);
@@ -152,11 +152,77 @@
 }
 
 .cellLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-1;
+  max-width: 100%;
   font-size: $font-size-xs;
   font-weight: $font-weight-semibold;
   color: $color-foreground-muted;
   letter-spacing: 0.02em;
   white-space: normal;
+}
+
+.helpAnchor {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.helpButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 1px solid $color-border;
+  border-radius: $radius-full;
+  background: $color-surface;
+  color: $color-foreground-muted;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: $color-primary-border;
+    color: $color-primary-on-muted;
+    outline: none;
+  }
+}
+
+.helpText {
+  position: absolute;
+  top: calc(100% + #{$space-2});
+  left: 0;
+  z-index: $z-dropdown;
+  width: 16rem;
+  max-width: 70vw;
+  margin: 0;
+  padding: $space-2 $space-3;
+  border: 1px solid $color-border;
+  border-radius: $radius-md;
+  background: $color-surface-elevated;
+  box-shadow: $shadow-md;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-regular;
+  letter-spacing: normal;
+  line-height: 1.45;
+  color: $color-foreground;
+  text-align: left;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.helpTextEnd {
+  right: 0;
+  left: auto;
+}
+
+.helpAnchor:hover .helpText,
+.helpAnchor:focus-within .helpText {
+  visibility: visible;
+  opacity: 1;
 }
 
 .cellValue {

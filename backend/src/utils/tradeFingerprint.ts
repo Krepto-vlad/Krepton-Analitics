@@ -1,11 +1,11 @@
-import { ISO_CALENDAR_DATE_LENGTH } from '../constants.js';
+import { ISO_CALENDAR_DATE_LENGTH, type TransactionType } from '../constants.js';
 
 const ISO_CALENDAR_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface TradeFingerprintInput {
   ticker: string;
   transactionDate: string;
-  transactionType: 'BUY' | 'SELL';
+  transactionType: TransactionType;
   shares: number;
   pricePerShare: number;
 }
